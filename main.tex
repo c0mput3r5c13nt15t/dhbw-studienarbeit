@@ -1,0 +1,195 @@
+\documentclass[
+    a4paper,
+    12pt,
+    parskip=half,
+    listof=totoc,
+    twoside,
+    table
+]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[main=english,ngerman]{babel}
+
+% Tabelle und Grafiken
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{wrapfig} % Für von Schrift umflossene Bilder und Tabellen
+\usepackage{multirow}
+\usepackage{graphicx}
+\graphicspath{{media/}}
+\usepackage{wrapfig} % Für von Schrift umflossene Bilder und Tabellen
+
+% Verlinkungen
+\usepackage[hidelinks, colorlinks=true, urlcolor=blue, linkcolor=black, citecolor=black]{hyperref}
+\usepackage{url}
+
+% Sonstiges
+\usepackage{authoraftertitle}
+\usepackage{times}
+\usepackage{booktabs}
+\usepackage[labelfont=bf, indention=0pt, format=plain]{caption}
+% \usepackage{tikz}
+% \usetikzlibrary{external}
+% \tikzexternalize{}
+\usepackage{amssymb}
+
+% TOC
+\usepackage[nottoc]{tocbibind}
+
+% Anhang
+\usepackage[page,toc,titletoc,title]{appendix}
+
+% Zitation
+\usepackage[backend=biber,
+    style=ieee,
+    sorting=none,
+    dashed=false,
+]{biblatex}
+\addbibresource{refs.bib}
+
+% Font
+\usepackage{fontspec}
+\setmainfont{CMU Sans Serif}
+\renewcommand{\baselinestretch}{1.4} % Font-Spacing
+\setlength{\parindent}{0pt} % Kein Indent am Anfang von Paragraphen
+\usepackage[autostyle]{csquotes} % Anführungszeichen mit \enquote{text}
+
+% Metadaten
+\title{Working title: Securely exposing self-hosted service to the Internet}
+\author{Paul Maier}
+\date{xx.yy.2027}
+
+% Abkürzungen
+\usepackage{acro} % Abkürzungen
+% Quick Guide: https://www.namsu.de/Extra/pakete/Acro.html#:~:text=Abk%C3%BCrzungen%20und%20Akronyme%20aufrufen
+\DeclareAcronym{PDF}{short = PDF, long = Portable Document Format, long-plural = s}
+
+% ######################################################################
+
+
+\begin{document}
+
+\input{titlepage.tex}
+
+\clearpage
+
+\pagenumbering{roman}
+
+\begin{abstract}
+    \noindent Abstract
+\end{abstract}
+
+\begin{otherlanguage}{ngerman}
+    \begin{abstract}
+        \noindent Im Selfhosting ist es erstrebenswert nicht nur eigene bzw. Open-Source-Software, sondern auch eigene Hardware zu verwenden. Diese Hardware ist i.d.R. über das eigene Heimnetzwerk mit dem Internet verbunden. Dadurch ergibt sich die Schwierigkeit, dass man häufig auch außerhalb des eigenen Heimnetzes auf seine Dienste zugreifen möchte oder diese mit anderen teilen möchte. Um dies zu ermöglichen, gibt es je nach Voraussetzungen des Heimnetzes zahlreiche technische Lösungen von DynDNS, über VPNs, bis hin zu Reverse-Proxying. Ziel der Arbeit ist es zahlreiche solcher Möglichkeiten anhand ihrer Effektivität, Performance, Sicherheit und Komplexität wissenschaftlich zu vergleichen.
+    \end{abstract}
+
+    \clearpage
+
+    \vfill
+
+    \textbf{Ehrenwörtliche Erklärung}
+
+    Der Autor versichert hiermit, dass er die Praxisarbeit mit dem Thema:
+    \enquote{\MyTitle} selbstständig verfasst und keine anderen als die angegebenen
+    Quellen und Hilfsmittel benutzt hat. Er versichert zudem, dass die eingereichte
+    elektronische Fassung mit der gedruckten Fassung übereinstimmt.
+
+    \vspace{1cm}
+
+    \begin{tabular}{ p{0.52\linewidth} p{0.44\linewidth} }
+        \hrulefill{} & \hrulefill{} \\
+        Ort, Datum   & Unterschrift
+    \end{tabular}
+
+    \clearpage
+
+    \textbf{Erklärung zur Verwendung von KI-Systemen}
+
+    Der Autor erklärt, dass er
+
+    \begin{itemize}
+        \item[$\boxtimes$] sich aktiv über die Leistungsfähigkeit und Beschränkungen der in dieser Arbeit eingesetzten KI-Systeme informiert hat;
+        \item[$\boxtimes$] alle Inhalte aus wissenschaftlich anerkannten Quellen entnommen und entsprechend gekennzeichnet hat; alle Inhalte unter Anwendung wissenschaftlicher Methoden im Rahmen der vorliegenden Arbeit von ihm selbst entwickelt hat;
+        \item[$\boxtimes$] sich bewusst ist, dass er als Autor dieser Arbeit die Verantwortung für die in ihr gemachten Angaben und Aussagen trägt.
+    \end{itemize}
+
+    Bei der Erstellung der Arbeit hat der Autor die folgenden auf künstlicher
+    Intelligenz (KI) basierten Systeme in der im Folgenden dargestellten Weise
+    benutzt:
+
+    \vspace{2em}
+
+    \begin{tabularx}{\textwidth}{p{0.36\textwidth}p{0.24\textwidth}X}
+        \toprule
+        \textbf{Arbeitsschritt} & \textbf{Eingesetze KI-Systeme} & \textbf{Beschreibung der Verwendungsweise} \\
+        \midrule
+        % Placeholder-Arbeitsschritt & Placeholder-KI & Placeholder-Beschreibung \\
+        % \addlinespace                                                                                       \\
+    \end{tabularx}
+
+    \vspace{4em}
+
+    \begin{tabular}{ p{0.52\linewidth} p{0.44\linewidth} }
+        \hrulefill{} & \hrulefill{} \\
+        Ort, Datum   & Unterschrift
+    \end{tabular}
+
+\end{otherlanguage}
+
+\clearpage
+
+\tableofcontents
+
+\clearpage
+
+\listoffigures
+
+\clearpage
+
+\listoftables
+
+\clearpage
+
+\addcontentsline{toc}{section}{List of Abbreviations}
+\printacronyms[name=List of Abbreviations, heading=section*]
+
+\clearpage
+
+% ######################################################################
+
+\pagenumbering{arabic}
+\rowcolors{2}{white}{gray!25}
+
+\input{1_intro.tex}
+\newpage
+
+\input{2_state_of_the_art.tex}
+\newpage
+
+\input{3_methodology.tex}
+\newpage
+
+\input{4_results.tex}
+\newpage
+
+\input{5_discussion.tex}
+\newpage
+
+% ######################################################################
+
+\pagenumbering{Roman}
+
+\begin{appendices}
+    \section{Stuff}
+
+    Stuff I want to append.
+\end{appendices}
+
+\clearpage
+
+\printbibliography[
+    heading=bibintoc,
+    title={Bibliography}
+]
+
+\end{document}
