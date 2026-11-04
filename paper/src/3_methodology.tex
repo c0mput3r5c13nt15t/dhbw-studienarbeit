@@ -1,3 +1,43 @@
 \section{Methodology}
 
-My methodology
+\subsection{Experimental setup}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.6\linewidth]{experimental-setup.png}
+    \caption{Experimental setup}
+\end{figure}
+
+\begin{itemize}
+    \item Router $R_{h}$ reperesents a home network router, it doesn't have a static IP adress.
+    \item Router $R_{r}$ reperesents an internet router, it has a static IP adress.
+    \item Server $S_{r}$ reperesents a server hosted online by a third party, it has a static IP adress.
+    \item Server $S_{h}$ reperesents a server hosted on personal hardware. Proxying software may run here. Application $A_1$ is hosted here.
+    \item Application $A_{1}$ and $A_{2}$ are applications that a client may want to access. Typically these might be web- or gameservers. For generalisation we will use a factorio server that relies on UDP, an ssh server that relies on TCP and lastly a web server with HTTP 1.1, 2.0, 3.0 with and without TLS and SSL encryption. % Domains, trusted certs and so on -> how?
+    \item Client $C_{e}$ reperesents a legitimate remote client accessing the applications $A_1$ and $A_2$.
+    \item Client $C_{r}$ reperesents a legitimate remote client accessing the applications $A_1$ and $A_2$.
+    \item Client $C_{h}$ reperesents a legitimate local client accessing the applications $A_1$ and $A_2$.
+    \item Bandwidth between R$_{r}$ and R$_{h}$ is limited to 100 Mbs.
+\end{itemize}
+
+
+\subsection{Requirements for any potential proxying software}
+
+\begin{itemize}
+    \item The software MUST be Open Source and MUST be entirely self hostable.
+    \item Any software SHOULD only run on $S_{r}$ and $S_{h}$. It MUST not run on $C_{e}$ but MAY run on $C_{r}$ and $C_{h}$.
+    \item The configuration on $R_{r}$ MUST NOT be adjusted for proxying. Any configuration changes to $R_{h}$ SHOULD be possible on consumer router like a Fritzbox.
+    \item The software SHOULD NOT require static IP adresses for $A_{2}$ or $S_{h}$.
+\end{itemize}
+
+\subsection{Quality criteria}
+
+\begin{itemize}
+    \item Network performance
+    \item Ressource demand on $S_{r}$ and $S_{h}$ and potentially $C_{r}$ and $C_{h}$.
+        \item RAM
+        \item Memory
+        \item CPU
+    \item Traffic is fully encrypted betweem clients and applications.
+    \item Connection $C_{h}$ to $S_{h}$ is entirely in $N_{h}$. 
+\end{itemize}
