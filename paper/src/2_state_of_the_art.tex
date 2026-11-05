@@ -1,9 +1,33 @@
 \section{State of the art}
 
+\subsection{Previous work}
+
+\begin{itemize}
+    \item have not yet found a lot (but also not looked too extensiely)
+    \item mostly blogs, little papers -> not scientific
+\end{itemize}
+
+
+\subsection{Abstract exposing options}
+
 \begin{itemize}
     \item 3 basic ways of exposing services:
-     \item public entrypoint, local gateway
-     \item public gateway
-     \item local gateway (port-forwarding)
-     \item peer-to-peer
+          \begin{enumerate}[label=\alph*)]
+              \item local gateway accessible from internet (port-forwarding) -> possible even
+                    without static ip through DynDNS
+              \item public gateway
+              \item public entrypoint, local gateway
+              \item (peer-to-peer / mesh) VPN
+          \end{enumerate}
 \end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{exposing-options.drawio.png}
+    \caption{Abstract options to expose}
+\end{figure}
+
+
+\subsection{Overview availible technology / software}
+
+Possible technologies.
