@@ -7,3 +7,5 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Copy-Item "../build/main.pdf" "../TINF24CS1_Maier_Paul_Studienarbeit.pdf" -Force
+
+echo "Success!"
