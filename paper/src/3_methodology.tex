@@ -1,96 +1,403 @@
 \section{Methodology}
+\label{sec:methodology}
 
-\subsection{Experimental setup}
+% Page budget (of ~70 pages main text): about 18 pages.
 
-\begin{figure}[h]
+This chapter describes how the research questions are answered.
+\autoref{sec:design} outlines the experimental design and the hypotheses.
+\autoref{sec:topology} to \autoref{sec:selection} describe the independent variables: the lab topology and its roles, the connectivity scenarios, the applications and clients, and the solutions under test.
+\autoref{sec:metrics} defines the dependent variables as a catalogue of metrics, and \autoref{sec:procedure} specifies the measurement procedure and the statistical evaluation.
+\autoref{sec:lab-impl} explains how the lab is implemented to be reproducible and extensible, and \autoref{sec:decision-guide} describes how the measurements are turned into practical recommendations.
+\autoref{sec:validity} closes with the limitations of the design.
+
+\subsection{Research design}
+\label{sec:design}
+
+The work follows a comparative experimental design.
+Every exposure solution is deployed in the same emulated network and measured with the same tools, so that differences in the results can be attributed to the solution and not to the environment.
+A measurement is one cell of the matrix
+\[
+    \mbox{solution} \times \mbox{connectivity scenario} \times \mbox{path mode} \times \mbox{application},
+\]
+where the path mode (direct or relayed) applies to pattern d only.
+Each cell is compared against a \emph{baseline}, in which the external client reaches the server through the emulated Internet without any \ac{NAT}, tunnel or proxy.
+The baseline isolates the cost of the exposure solution from the cost of the emulated network itself.
+
+The structural properties derived in \autoref{tab:pattern-properties} and the related work lead to four hypotheses.
+They make the evaluation falsifiable: each can be confirmed or rejected by specific metrics.
+
+\begin{description}[leftmargin=1cm, style=nextline]
+    \item[H1] Port forwarding (pattern a) fails in every scenario with \ac{CGN} for IPv4, whereas patterns b to d succeed in every scenario that permits outbound TCP on port 443.
+    \item[H2] Mesh \acp{VPN} in direct mode add less round-trip delay than any gateway pattern; in relayed mode, they perform no better than a reverse tunnel through a public server~\cite{kjorveziroski2024meshvpn,trautwein2026dcutr}.
+    \item[H3] Outbound-only patterns (b, c, d) expose no port on the home router and allow no origin bypass, whereas pattern a with a fronting proxy does~\cite{vissers2015cloudpiercer}.
+    \item[H4] Gateways that terminate or forward traffic on a public server lose the client address unless the PROXY protocol or forwarding headers are configured, which disables address-based brute-force protection at home~\cite{pletinckx2025proxy}.
+\end{description}
+
+\subsection{Lab topology and roles}
+\label{sec:topology}
+
+\autoref{fig:setup} shows the lab topology.
+It models a home network, the Internet with an \ac{ISP} in between, a rented server, and four kinds of clients.
+\autoref{tab:roles} defines each role.
+
+\begin{figure}[htbp]
     \centering
     \includegraphics[width=0.7\linewidth]{experimental-setup.drawio.png}
-    \caption{Experimental setup}
+    \caption{Lab topology}
+    \label{fig:setup}
+    % TODO (Paul): add the ISP NAT R_c between R_r and R_h, and draw A_2 as a separate host in N_h.
 \end{figure}
 
+\begin{table}[htbp]
+    \centering
+    \caption{Roles in the lab topology}
+    \label{tab:roles}
+    \small
+    \begin{tabularx}{\textwidth}{l X}
+        \toprule
+        \textbf{Role} & \textbf{Description} \\
+        \midrule
+        $N_h$ & Home network: the private network behind $R_h$ that contains $S_h$, $A_2$ and $C_h$. \\
+        $R_h$ & Home router. Performs \ac{NAT} for IPv4 with endpoint-independent mapping and runs a stateful firewall for IPv6, configured like a consumer router (\ac{CPE}). Has no static address. \\
+        $R_c$ & \ac{ISP} translator. Present only in the \ac{CGN} scenarios; performs a second \ac{NAT} with address-and-port-dependent mapping. \\
+        $R_r$ & Internet router. Connects all publicly reachable hosts and emulates the access link of $N_h$ (\autoref{sec:controlled}). \\
+        $S_r$ & Remote server with a static public address, as rented from a hosting provider. Runs the public gateway, entrypoint, coordination server or relay, depending on the solution. \\
+        $S_h$ & Home server. Runs application $A_1$ and the home-side components of the solution (connector, local gateway, \ac{VPN} client). \\
+        $A_1$, $A_2$ & Applications that clients want to reach. $A_1$ runs on $S_h$, $A_2$ on a separate host in $N_h$, to test whether a solution can reach other hosts in the home network. \\
+        $C_e$ & External client: a person the owner shares something with, such as a friend opening a shared photo album or file link. Has no technical knowledge and uses only a standard client (browser, game client); installs nothing. \\
+        $C_r$ & Remote client of the owner: the owner's own laptop or phone outside $N_h$. The owner is technically skilled, so $C_r$ may run \ac{VPN} software to reach internal services such as a hypervisor web interface. \\
+        $C_h$ & Local client inside $N_h$, used to measure whether local traffic stays local. \\
+        $C_m$ & Malicious remote client. Knows the public address of $R_h$ and all \ac{DNS} names (worst case) and attempts the attacks in \autoref{sec:metrics-security}. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+The distinction between $C_e$ and $C_r$ reflects two different access needs.
+$C_e$ represents public or semi-public sharing, where installing software is not an option, so that only clientless access counts.
+$C_r$ represents the owner, for whom a mesh \ac{VPN} client is an acceptable cost for strong protection of administrative interfaces.
+An exposure solution may therefore serve one role and not the other, and the results are reported per role.
+
+The address plan must avoid one pitfall.
+The range \texttt{100.64.0.0/10} is reserved as shared address space for \ac{CGN}~\cite{rfc6598}, and Tailscale, Headscale and NetBird number their overlay networks from the same range by default.
+In real networks, the overlap rarely matters because hosts behind $R_h$ never see the \ac{CGN} addresses, but it can break routing if a mesh client runs on the router itself.
+The lab therefore places the link between $R_c$ and $R_h$ in a small sub-prefix (\texttt{100.127.0.0/29}) and configures the overlay prefixes of the mesh \acp{VPN} explicitly to a disjoint range.
+
+\subsection{Connectivity scenarios}
+\label{sec:scenarios}
+
+The connectivity scenario describes how $N_h$ is connected to the Internet.
+It is the first question a home-lab owner can answer about their own setup and decides which patterns are possible at all.
+\autoref{tab:scenarios} defines four scenarios that cover the cases discussed in \autoref{sec:cgn} and \autoref{sec:ipv6}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Connectivity scenarios}
+    \label{tab:scenarios}
+    \small
+    \begin{tabularx}{\textwidth}{l l X}
+        \toprule
+        \textbf{ID} & \textbf{Name} & \textbf{Configuration} \\
+        \midrule
+        N1 & Public IPv4 & $R_h$ receives a public, dynamic IPv4 address. Inbound connections are possible after port forwarding. IPv4 only. \\
+        N2 & \ac{CGN} & $R_h$ receives an address from \texttt{100.64.0.0/10}; $R_c$ translates it to a shared public address. No inbound IPv4. \\
+        N3 & \ac{CGN} + restrictive firewall & As N2, and a firewall upstream of $R_h$ allows only outbound TCP to ports 80 and 443 (student dormitory). \\
+        N4 & Dual stack & $R_h$ receives a public IPv6 prefix and IPv4 only behind \ac{CGN}, as in \ac{DS-Lite} networks. IPv6 inbound possible after opening a pinhole. \\
+        \bottomrule
+    \end{tabularx}
+    % TODO (Paul): N3 is a modelled worst case. If you know the rule set of a real dorm network, use it instead.
+\end{table}
+
+The scenarios are implemented as modules that change only $R_h$, $R_c$ and the upstream firewall; the solution and the applications are not aware of the scenario.
+This makes it possible to add further scenarios, for example IPv6-only access, without touching any solution.
+
+\subsection{Applications and client roles}
+\label{sec:applications}
+
+The applications cover the traffic types that matter for home-lab services.
+Their selection follows the protocols in use rather than individual products, since the exposure solutions treat traffic by protocol.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Applications under test}
+    \label{tab:applications}
+    \small
+    \begin{tabularx}{\textwidth}{l l X}
+        \toprule
+        \textbf{Class} & \textbf{Protocol} & \textbf{Represents} \\
+        \midrule
+        Web, bulk & HTTP/1.1 and HTTP/2 over \ac{TLS} (TCP) & File sharing and photo libraries (Nextcloud, Immich, Erugo) \\
+        Web, modern & HTTP/3 over QUIC (UDP) & Current browsers and web servers \\
+        Interactive & SSH (TCP) & Administration of the home server \\
+        Real-time & Game server (UDP) & Multiplayer game servers, e.g.\ Factorio \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Unencrypted \ac{HTTP} is not tested, because it is not an acceptable way to expose a service and adds no information about the solutions.
+The web server delivers static files of defined sizes, so that the measurements are not affected by application logic.
+The game server is used for the reachability test with a real client and complemented by synthetic UDP traffic for the performance metrics.
+
+Not every application is relevant for every client role.
+$C_e$ uses the web applications and the game server; $C_r$ additionally uses SSH and the internal application $A_2$, which is not meant to be public.
+This allows testing whether a solution can make $A_1$ public while restricting $A_2$ to the owner (metric F6).
+
+\subsection{Controlled variables}
+\label{sec:controlled}
+
+All variables other than the independent ones are held constant across runs:
+
 \begin{itemize}
-    \item Router $R_{h}$ reperesents a home network router, it doesn't have a static IP
-          adress.
-    \item Router $R_{r}$ reperesents an internet router, it has a static IP adress.
-    \item Server $S_{r}$ reperesents a server hosted online by a third party, it has a
-          static IP adress.
-    \item Server $S_{h}$ reperesents a server hosted on personal hardware. Proxying
-          software may run here. Application $A_1$ is hosted here.
-    \item Application $A_{1}$ and $A_{2}$ are applications that a client may want to
-          access. Typically these might be web- or gameservers. For generalisation we
-          will use a factorio server that relies on UDP, an ssh server that relies on TCP
-          and lastly a web server with HTTP 1.1, 2.0, 3.0 with and without TLS and SSL
-          encryption. % Domains, trusted certs and so on -> how?
-    \item Client $C_{e}$ reperesents a legitimate remote client accessing the
-          applications $A_1$ and $A_2$.
-    \item Client $C_{r}$ reperesents a legitimate remote client accessing the
-          applications $A_1$ and $A_2$.
-    \item Client $C_{h}$ reperesents a legitimate local client accessing the applications
-          $A_1$ and $A_2$.
-    \item Client $C_{m}$ reperesents a malicous remote client trying to access the
-          applications $A_1$ and $A_2$.
-    \item Bandwidth between R$_{r}$ and R$_{h}$ is limited to 100 Mbs.
+    \item \textbf{Link capacity:} The access link between $R_r$ and $R_h$ is limited to 100\,Mbit/s in both directions with a token bucket shaper (\texttt{tc}). This reflects a typical residential connection and makes the link, not the lab host, the bottleneck.
+    \item \textbf{Delay and loss:} Each link to $R_r$ has a fixed one-way delay emulated with \texttt{netem}, initially 10\,ms, and no loss. A second series with 1\,\% loss tests robustness, following~\cite{kjorveziroski2024meshvpn}. % TODO: replace 10 ms with a value measured on a real residential connection.
+    \item \textbf{NAT behaviour:} $R_h$ uses endpoint-independent mapping and filtering as recommended for \ac{CPE}~\cite{rfc4787}; $R_c$ uses address-and-port-dependent mapping, as is common for \ac{CGN}.
+    \item \textbf{Hardware and software:} All hosts are virtual machines with the same number of virtual CPUs and the same memory for every run. All software versions are pinned in the lab definition and recorded with every result.
 \end{itemize}
 
-\subsection{Quality criteria}
+\subsection{Selection of tested solutions}
+\label{sec:selection}
 
-\begin{itemize}
-    \item Independence
-          \begin{itemize}
-              \item Cost of the software
-              \item Open Source?
-              \item Entirely self hostable?
-          \end{itemize}
-    \item Functionality
-          \begin{itemize}
-              \item works behind CGNAT
-              \item requires static IP
-              \item works even when $R_{h}$ blocks any incomming traffic
-              \item possibly needed configuration changes to $R_{h}$ are be possible on consumer
-                    router like a Fritzbox
-              \item ipv6 support
-              \item no client software required for $C_{e}$
-              \item Access to certain applications can be limited to $C_{h}$ and $C_{r}$ (possibly
-                    with client software)
-          \end{itemize}
-    \item Network performance
-          \begin{itemize}
-              \item Round Trip Time
-              \item Packet Delay Variation
-              \item Packet Loss Rate
-              \item Jitter
-              \item Bandwidth (utilisation of the 100 Mbs)
-              \item Goodput (utilisation of the 100 Mbs)
-          \end{itemize}
-    \item Ressource demand on $S_{r}$ and $S_{h}$ and potentially $C_{r}$ and $C_{h}$.
-          \begin{itemize}
-              \item average Memory usage in idle / under full load
-              \item required disk space for install and configuration
-              \item average CPU usage in idle / under full load
-          \end{itemize}
-    \item Connection $C_{h}$ to $S_{h}$ is handled entirely in $N_{h}$. -> good for
-          performance, security and independence from internet connection
-    \item Setup complexity -> measure ansible steps?
-    \item Maintainibility -> TODO: how to measure in an objective comparable way
-    \item Security
-          \begin{itemize}
-              \item how well is malicous activity from $C_{m}$ detected / blocked
-              \item what attack vectors does $C_{m}$ have? -> DDoS, Brute-Force, lateral movement
-              \item how well is quantum secure cryptogrphy supported
-              \item Traffic is fully encrypted betweem clients and $S_{h}$.
+Testing every product in \autoref{tab:solutions} would exceed the scope of this work and would not add to the lasting contribution, which is the method.
+Solutions were therefore selected with the following criteria:
 
-          \end{itemize}
-    \item documentation and (community) support of (all) software needed for expusure
-          (e.g. if VPN and reverse proxy is used) -> how to measure in an objective
-          comparable way?
-          \begin{itemize}
-              \item GitHub Stars
-              \item public discussion forum
-              \item public documentation
-          \end{itemize}
-\end{itemize}
+\begin{enumerate}
+    \item each pattern is represented by at least one solution;
+    \item for each pattern, preference is given to a solution that can be fully self-hosted under an open-source licence, because this allows a complete measurement inside the lab and matches the motivation of the target audience;
+    \item the solution is actively maintained and widely used in the home-lab community;
+    \item where a popular commercial service exists for a pattern, it is included to show the trade-off between convenience and independence.
+\end{enumerate}
 
+\begin{table}[htbp]
+    \centering
+    \caption{Solutions under test (proposal)}
+    \label{tab:selection}
+    \small
+    \begin{tabularx}{\textwidth}{l c X}
+        \toprule
+        \textbf{ID} & \textbf{Pattern} & \textbf{Configuration} \\
+        \midrule
+        B0 & -- & Baseline: $C_e$ reaches $S_h$ directly, no \ac{NAT}, tunnel or proxy. \\
+        A1 & a & Port forwarding on $R_h$, \ac{DynDNS} update client, Caddy as local reverse proxy on $S_h$. \\
+        A6 & a & As A1, but an IPv6 firewall pinhole instead of port forwarding (N4 only). \\
+        B1 & b & Pangolin on $S_r$ with its WireGuard-based connector on $S_h$. \\
+        B2 & b & Cloudflare Tunnel with \texttt{cloudflared} on $S_h$ (see \autoref{sec:external-services}). \\
+        C1 & c & HAProxy on $S_r$ with \ac{SNI} passthrough, WireGuard tunnel from $S_h$ to $S_r$, Caddy on $S_h$. \\
+        D1 & d & Headscale on $S_r$ as coordination server and relay, Tailscale clients on $S_h$ and $C_r$. \\
+        D2 & d & NetBird with self-hosted management, signal and relay servers on $S_r$. \\
+        \bottomrule
+    \end{tabularx}
+    % TODO (Paul): confirm the selection. Candidates to add if time permits: frp (pattern c), plain WireGuard hub-and-spoke (pattern d).
+\end{table}
 
-\subsection{Selection of tested software and configuration}
+\subsubsection{Solutions that depend on external services}
+\label{sec:external-services}
 
-What to test and why.
+Commercial services such as Cloudflare Tunnel cannot be reproduced inside an isolated lab, because their ingress runs on the provider's global network.
+Including them nevertheless matters, because they are among the most frequently recommended options for home labs.
+For these solutions, the lab gives $R_r$ an uplink to the real Internet, and the measurements are labelled accordingly.
+Functional, security and effort metrics remain comparable; performance metrics are not, because the path includes the real Internet and the provider's network.
+The results chapter therefore reports performance of B2 separately and does not rank it against the lab-internal solutions.
+
+\subsection{Metrics}
+\label{sec:metrics}
+
+Every quality criterion is operationalised as a metric with an identifier, a measurement procedure, a unit and a tool.
+The goal is that two people who run the same procedure record the same value.
+Terms follow the \ac{IETF} definitions where they exist: delay, delay variation and loss according to the \ac{IPPM} metrics~\cite{rfc2681,rfc5481,rfc7680}, capacity, throughput and goodput according to the benchmarking terminology~\cite{rfc5136,rfc1242,rfc2647}.
+In particular, the capacity of the access link is a controlled variable and not a result; the result is the goodput that a solution achieves over this link.
+
+The metrics are grouped by research question.
+Binary and categorical metrics are used where the underlying question is binary, such as whether a service is reachable at all.
+
+\subsubsection{Reachability (RQ1)}
+\label{sec:metrics-reachability}
+
+\begin{xltabular}{\textwidth}{l p{3.2cm} X l}
+    \caption{Reachability metrics}\label{tab:metrics-f}\\
+    \toprule
+    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \midrule
+    \endhead
+    F1 & Reachability & $C_e$ completes 100 consecutive requests to each application in each scenario (curl, ssh, game client). & yes/no per cell \\
+    F2 & Changes on $R_h$ & Number of port forwards, firewall rules and \ac{DNS} settings needed on $R_h$, and whether a stock consumer router offers each. & count; yes/no \\
+    F3 & Client software & Whether $C_e$ and $C_r$ need anything beyond a standard client. & yes/no per role \\
+    F4 & IPv6 support & Ingress reachable over IPv6, and data plane works over IPv6, in N4 (curl -6, ping -6). & yes/no each \\
+    F5 & Traffic locality & Bytes crossing the WAN interface of $R_h$ while $C_h$ downloads 1\,GB from $S_h$, divided by 1\,GB (nftables counters). & ratio, 0 = local \\
+    F6 & Selective access & $A_2$ can be restricted to $C_h$ and $C_r$ while $A_1$ stays public; mechanism recorded. & yes/no \\
+    F7 & Third-party dependencies & External services required: \ac{VPS}, hosted control plane, \ac{DNS} \ac{API}, certificate authority. & count, listed \\
+    \bottomrule
+\end{xltabular}
+
+\subsubsection{Performance and resource cost (RQ2)}
+\label{sec:metrics-performance}
+
+Performance metrics are reported in absolute terms and relative to the baseline B0.
+Where a solution forwards only \ac{HTTP} (a layer-7 proxy), packet-level probes cannot pass, and request latency for a 1-byte object replaces the round-trip delay; such values are labelled.
+
+\begin{xltabular}{\textwidth}{l p{3.2cm} X l}
+    \caption{Performance and resource metrics}\label{tab:metrics-p}\\
+    \toprule
+    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \midrule
+    \endhead
+    P1 & Round-trip delay & 60\,s of probes at 10\,ms intervals; median, p95 and p99~\cite{rfc2681} (irtt; h2load for layer-7). & ms \\
+    P2 & Packet delay variation & p99 minus minimum of the P1 samples~\cite{rfc5481}. & ms \\
+    P3 & Packet loss ratio & UDP at 50\,\% and 90\,\% of link capacity for 60\,s~\cite{rfc7680} (iperf3 -u). & \% \\
+    P4 & TCP goodput & 60\,s transfer, 1 and 4 parallel streams, both directions~\cite{rfc6349} (iperf3; curl for layer-7). & Mbit/s \\
+    P5 & Goodput efficiency & P4 divided by P4 of the baseline. & \% \\
+    P6 & Connection setup time & Time to first byte of a new HTTPS connection; time to the SSH prompt (curl -w). & ms \\
+    P7 & Delay under load & P1 while P4 saturates the link (bufferbloat). & ms (p95) \\
+    P8 & Encapsulation overhead & Path \ac{MTU} through the solution compared with 1500\,B (tracepath). & B/packet \\
+    R1 & CPU, idle & Mean CPU of the solution's services over 10\,min without traffic, on $S_r$, $S_h$, $C_r$ (cgroup v2). & \% of a core \\
+    R2 & CPU, under load & CPU time during P4 divided by transferred data. & CPU-s/GB \\
+    R3 & Memory & Mean at idle and peak during P4 (cgroup v2). & MiB \\
+    R4 & Disk footprint & Size of everything the solution adds to the system. & MiB \\
+    \bottomrule
+\end{xltabular}
+
+\subsubsection{Security (RQ3)}
+\label{sec:metrics-security}
+
+All attacks are carried out from $C_m$ inside the isolated lab.
+The security metrics are designed around the attack surface concept of Manadhata and Wing, which counts the entry points that an attacker can reach~\cite{manadhata2011attacksurface}, and extend it by the attacks that the related work identified for the individual patterns.
+
+\begin{xltabular}{\textwidth}{l p{3.2cm} X l}
+    \caption{Security metrics}\label{tab:metrics-s}\\
+    \toprule
+    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \midrule
+    \endhead
+    S1 & Exposed ports & Open TCP and UDP ports on the public addresses of $R_h$ and $S_r$ (full TCP scan, top 1000 UDP; nmap). & count per host \\
+    S2 & Pre-authentication exposure & Whether unauthenticated $C_m$ can reach the application at all. & yes/no per app \\
+    S3 & Origin bypass & $C_m$ reaches $A_1$ on $S_h$ directly, skipping the gateway~\cite{vissers2015cloudpiercer}. & yes/no \\
+    S4 & Plaintext visibility & Hosts or parties other than $S_h$ that can read user traffic (\ac{TLS} termination points). & count, listed \\
+    S5 & Client IP preservation & The application log on $S_h$ shows the real address of $C_m$~\cite{pletinckx2025proxy}. & yes/no \\
+    S6 & Brute-force mitigation & SSH password brute force from $C_m$: attempts until blocked, and whether the block also locks out $C_e$. & count; yes/no \\
+    S7 & Denial-of-service impact & Goodput of $C_e$ during a UDP and a SYN flood from $C_m$, divided by goodput without attack. & \% \\
+    S8 & Lateral movement & After a simulated compromise of $S_r$ and of $A_1$, number of hosts and ports in $N_h$ reachable from it. & count \\
+    S9 & Post-quantum key exchange & Per encrypted hop: hybrid post-quantum key exchange is default, optional or unavailable. & category \\
+    \bottomrule
+\end{xltabular}
+
+S5 and S6 together answer the question of how well malicious activity is detected: detection requires the attacker's real address at a point where something logs and acts on it.
+S6 also captures an effect specific to gateways: if all traffic arrives from $S_r$, blocking the attacker's apparent address blocks every user.
+
+\subsubsection{Operational effort and independence (RQ4)}
+\label{sec:metrics-effort}
+
+Setup complexity and maintainability are often judged subjectively.
+This work replaces them with proxies that can be counted.
+Configuration size is measured on the lab code itself, which is possible because every solution is defined declaratively (\autoref{sec:lab-impl}).
+
+\begin{xltabular}{\textwidth}{l p{3.2cm} X l}
+    \caption{Operational effort and independence metrics}\label{tab:metrics-o}\\
+    \toprule
+    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \midrule
+    \endhead
+    O1 & Configuration size & Non-comment lines of lab code that the solution adds, after a fixed formatter. & lines \\
+    O2 & Components to operate & Distinct services and hosts that must be kept running and updated. & count \\
+    O3 & Manual steps & Steps that cannot be automated (account sign-up, web interface, token copy, router settings). & count \\
+    O4 & Update path & Updates through the distribution's package manager with automatic updates. & yes/no \\
+    O5 & Release activity & Releases of the main component in the last 12 months. & count \\
+    O6 & Security track record & Published advisories in the last 3 years and median time from report to fix (OSV). & count; days \\
+    O7 & Project health & OpenSSF Scorecard score of the main repository~\cite{scorecard}. & 0--10 \\
+    O8 & Documentation and community & Official self-hosting guide; active contributors in 12 months; median time to first issue response. & yes/no; count; days \\
+    I1 & Open-source licence & All components, including control plane and relay, under an OSI-approved licence. & yes/partial/no \\
+    I2 & Self-hostability & All components can run on infrastructure the user controls. & yes/partial/no \\
+    I3 & Recurring cost & Monthly cost of required third-party services at lab usage, at a stated date. & EUR/month \\
+    \bottomrule
+\end{xltabular}
+
+Popularity indicators such as GitHub stars are not used as metrics, because they measure attention rather than quality.
+They are reported at most as context.
+
+\subsection{Measurement procedure and statistics}
+\label{sec:procedure}
+
+Performance values are only comparable if every run follows the same protocol.
+The procedure follows the benchmarking practice of RFC~2544 and RFC~6349~\cite{rfc2544,rfc6349} and the repetition counts used in~\cite{kjorveziroski2024meshvpn,dekker2020vpn}:
+
+\begin{enumerate}
+    \item All hosts are built from the pinned lab definition; the commit hash is stored with every result file.
+    \item Before each series, the controlled variables are verified: a baseline iperf3 run must reach at least 90\,Mbit/s goodput, and the \texttt{netem} and \ac{NAT} settings are read back.
+    \item The baseline series runs first; the solutions follow in randomised order to avoid drift effects.
+    \item Each run discards a 5\,s warm-up and then measures for 60\,s.
+    \item Each measurement is repeated 30 times per cell with a fresh connection. For mesh \acp{VPN}, the path mode is checked and logged before each run.
+    \item Raw tool output (JSON from iperf3 and irtt) is stored in the repository, so that every table and figure can be regenerated by a script.
+\end{enumerate}
+
+Delay and goodput distributions are typically skewed, so the results report the median with the interquartile range, and the 95th and 99th percentiles for delay.
+Differences to the baseline are tested with the Mann-Whitney U test, a non-parametric test that does not assume normal distributions, and reported with an effect size.
+To separate statistical from practical significance, a difference is called relevant only if it exceeds a threshold set before the measurement, for example 5\,\% goodput or 1\,ms round-trip delay.
+
+Categorical metrics (F, S, I) need no repetition.
+Each result names the test case that produced it, so that a \enquote{no} in a result table can be traced to its cause.
+
+\subsection{Lab implementation and reproducibility}
+\label{sec:lab-impl}
+
+The lab is defined entirely as code, so that every result can be reproduced by building the same definition again.
+% TODO (Paul): the tooling decision (NixOS, Ansible or both) is still open. The text below assumes NixOS; adapt if you choose Ansible.
+The implementation uses NixOS, whose declarative system configurations and pinned package sets (flakes) describe each host completely, including the exact software versions.
+The NixOS test framework starts the hosts as virtual machines connected by virtual networks on a single physical machine and runs test scripts against them, which matches the needs of this work.
+
+The structure of the lab code mirrors the test matrix.
+Solutions, connectivity scenarios, path modes and applications are separate modules with a common interface: a scenario module configures only $R_h$, $R_c$ and the upstream firewall, a solution module configures only $S_r$, $S_h$ and the clients, and an application module configures only the services on $S_h$ and $A_2$.
+A test runner combines one module of each kind into a complete lab, runs the measurement scripts and stores the results.
+Adding a new scenario or solution therefore requires one new module, and the runner automatically evaluates it against every entry on the other axes.
+
+The code, the raw results and the scripts that produce the tables and figures are published in the repository accompanying this work.
+% TODO: add the repository URL or a DOI (e.g. Zenodo snapshot) once the lab is published.
+
+\subsection{From measurements to recommendations}
+\label{sec:decision-guide}
+
+The target audience includes home-lab owners who want a sound decision rather than a full data set.
+The design supports this by mapping each axis of the experiment to a question that a reader can answer about their own setup (\autoref{tab:decision-guide}).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Reader questions and the lab axes and metrics that answer them}
+    \label{tab:decision-guide}
+    \small
+    \begin{tabularx}{\textwidth}{X l l}
+        \toprule
+        \textbf{Reader's question} & \textbf{Lab axis} & \textbf{Metrics} \\
+        \midrule
+        Can I receive inbound connections at home (public IPv4, \ac{CGN}, dorm firewall, IPv6)? & Scenario N1--N4 & F1, F2 \\
+        Who needs access: only me, or also friends without technical knowledge? & Client role & F3, F6, S2 \\
+        What do I host: website, file sharing, game server, admin interface? & Application & F1, P1, P4, P7 \\
+        Am I willing to rent a server or depend on a company? & Solution & I1--I3, S4 \\
+        How much time do I want to spend on setup and updates? & Solution & O1--O4 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Before the measurements start, a pass threshold is defined for each metric that enters the recommendations, for example \enquote{adds less than 5\,ms round-trip delay} or \enquote{no open port on $R_h$}.
+Fixing the thresholds in advance prevents fitting the recommendations to the results.
+The discussion then reports for each reader profile which solutions pass all relevant thresholds, as a decision table and a flowchart, while the full numbers remain in the results chapter.
+
+\subsection{Limitations of the design}
+\label{sec:validity}
+
+Several limitations follow from the design and are discussed with the results in \autoref{sec:discussion}.
+The emulated Internet has a fixed delay and no cross traffic, so absolute performance values are lower bounds of what users experience; the relative comparison between solutions is the meaningful result.
+Each pattern is represented by one or two solutions, so a statement about a pattern is only as general as these solutions are typical for it; the structural properties in \autoref{tab:pattern-properties} help to separate effects of the pattern from effects of the product.
+Commercial services can only be measured over the real Internet and are therefore not fully comparable (\autoref{sec:external-services}).
+Finally, the security evaluation covers attacks that can be reproduced in the lab; it shows which attack surface a pattern creates, not whether the software behind that surface contains vulnerabilities.

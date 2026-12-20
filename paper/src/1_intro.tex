@@ -1,31 +1,98 @@
 \section{Introduction}
+\label{sec:intro}
+
+% Page budget (of ~70 pages main text): about 6 pages.
 
 \subsection{Motivation}
+\label{sec:motivation}
 
-\begin{itemize}
-      \item Digital independence + trend of self hosting
-      \item own hardware = absolute control (+ VPS getting really expensive)
-      \item many things fine to be accessible just in homenetwork, e.g. NAS
-      \item but oftentimes users want to access their apps from outside or want others to
-            be able to access them
-      \item examples: personal website/blog, game server, their gallery / media server,
-            etc.
-      \item lots of different options for exposing: port forwarding, vpn, proxies, etc.
-      \item lot of blog posts with opinions and advantages and disadvantages but little
-            scientific methodoligy and numbers
-\end{itemize}
+Self-hosting describes the practice of running services such as file synchronisation, photo libraries, media servers or websites on infrastructure that the user controls, instead of renting them as a service from a large provider.
+The motivation is usually a mix of privacy, curiosity and a wish for digital independence: data that never leaves one's own hardware cannot be mined, sold or locked away by a third party.
+Self-hosting is no longer a niche practice.
+In a representative survey of US adults, Gröber et al.\ found that up to 8.4\,\% self-host at least one service, with personal websites as the most common use case and most of these services running on servers at home~\cite{groeber2024privateclouds}.
+A rented virtual private server (\ac{VPS}) is one way to self-host, but it moves the data back onto a third party's hardware and becomes expensive once storage or computing needs grow.
+Hardware at home, in contrast, gives the owner full physical control and has no recurring cost apart from electricity.
 
-\subsection{Scope}
+Many self-hosted services only need to be reachable inside the home network.
+A network attached storage, a printer or a home automation hub is typically used from devices in the same household.
+Other services lose most of their value if they are reachable from home only.
+Owners want to open their photo library on a phone while travelling, administer a hypervisor such as Proxmox from work, or let a friend download a shared folder.
+Some services are public by nature: a personal blog, a game server for friends or a file-sharing link has to be reachable by people who have no relationship to the home network at all.
 
-\begin{itemize}
-      \item Focus on home networks and their implications / limitations -> e.g.\ no bugdet,
-            little time, no professional gear, etc. but also not requirements like 99 \%
-            uptime garantees, large traffic volume, compliance, etc.
-      \item not possible / not aim of the paper to test every technical solution -> provide
-            methodoligy and test framework
-      \item challenges:
-            \begin{itemize}
-                  \item home network usually sits behind CGNAT
-                  \item might even sit behind firewalls, e.g. for student apartments
-            \end{itemize}
-\end{itemize}
+Making a service on a home network reachable from the Internet, which this work calls \emph{exposing} it, is harder than it sounds.
+Home networks were designed as clients of the Internet, not as hosts.
+The home router translates addresses with \ac{NAT}, many \acp{ISP} hand out only a dynamic address, and an increasing share of subscribers does not receive a public IPv4 address at all because the provider operates \ac{CGN}~\cite{richter2016cgn,rfc6888}.
+At the same time, every service reachable from the Internet is also reachable by attackers.
+Gröber et al.\ report that self-hosters see Internet-facing instances as the main entry point for attacks, that their security practices are largely unstructured, and that they perceive ease of access and security as pulling against each other~\cite{groeber2023cloud}.
+
+A large number of technical solutions address this problem, ranging from classic port forwarding with \ac{DynDNS}, over reverse proxies on a rented server and commercial tunnel services such as Cloudflare Tunnel, to mesh \acp{VPN} such as Tailscale, Headscale or NetBird.
+They differ in where traffic enters, who can read it, what the home router has to allow, and how much the owner depends on third parties.
+Choosing between them is a security decision, yet the available guidance consists almost entirely of blog posts, forum threads and vendor documentation.
+These sources are often well informed, but they describe a single setup, rarely measure anything and are not comparable with each other.
+
+\subsection{Problem statement}
+\label{sec:problem}
+
+The scientific literature covers the building blocks of this problem well but does not connect them.
+User studies describe who self-hosts and how they secure their services~\cite{groeber2023cloud,groeber2024privateclouds}.
+Measurement studies quantify how often home networks sit behind \ac{CGN}~\cite{richter2016cgn} and how exposed IPv6 home networks are~\cite{rye2025firewalls}.
+Benchmarks and attacks exist for individual technologies such as mesh \acp{VPN}~\cite{kjorveziroski2024meshvpn}, WireGuard~\cite{donenfeld2017wireguard,dekker2020vpn} or reverse proxies~\cite{vissers2015cloudpiercer,pletinckx2025proxy}.
+To the best of the author's knowledge, no study compares the different architectural approaches to exposing a service from a home network against each other, under the same conditions and with respect to reachability, performance, security and operational effort at the same time (see \autoref{sec:gap}).
+
+As a consequence, a home-lab owner who asks \enquote{which solution should I use with my connection, for my services and for the people who need access?} cannot find an answer that is based on measurements.
+This work closes that gap with a reproducible laboratory environment and a defined set of metrics.
+
+\subsection{Research questions and contributions}
+\label{sec:rq}
+
+The work is guided by one main research question:
+
+\begin{quote}
+    \textbf{RQ:} Which exposure pattern suits which home-network situation, judged by reachability, network performance, security and operational effort, when measured in one reproducible lab?
+\end{quote}
+
+The main question is broken down into four sub-questions.
+Each sub-question corresponds to one group of metrics in \autoref{sec:metrics} and to one section of the results.
+
+\begin{description}[leftmargin=1.2cm, style=nextline]
+    \item[RQ1] \textbf{Reachability.} Under which residential connectivity scenarios (public dynamic IPv4, \ac{CGN}, \ac{CGN} with an outbound-only firewall, dual stack with IPv6) does each exposure pattern make a service reachable, and what does it require from the home router, the clients and third parties?
+    \item[RQ2] \textbf{Performance and resource cost.} How much delay, delay variation, loss and goodput reduction does each pattern add compared with a direct baseline, for TCP and UDP services, and how much CPU, memory and disk does it consume?
+    \item[RQ3] \textbf{Security.} How does each pattern change the attack surface reachable by a remote attacker, which attacks remain possible, and which parties can read user traffic?
+    \item[RQ4] \textbf{Operational effort and independence.} How much configuration, manual work and maintenance does each solution need, and how far can it run without proprietary or third-party-controlled components?
+\end{description}
+
+The work makes three contributions.
+First, it defines a vendor-neutral taxonomy of four \emph{exposure patterns} and a consistent terminology grounded in the relevant \ac{IETF} standards (\autoref{sec:sota}).
+Second, it provides a reproducible, modular lab in which every combination of exposure solution, connectivity scenario and application can be built and measured from code, together with a catalogue of 39 operationally defined metrics (\autoref{sec:methodology}).
+Third, it applies this lab to a selection of current open-source and commercial solutions and turns the measurements into practical recommendations of the form \enquote{if your connection and requirements look like this, use that} (\autoref{sec:results} and \autoref{sec:discussion}).
+
+The third contribution deserves emphasis.
+The target audience of this work includes home-lab owners who are not primarily interested in the measurement method but in a sound decision.
+The methodology is therefore designed so that every axis of the experiment corresponds to a question that such a reader can answer about their own setup (\autoref{sec:decision-guide}).
+
+\subsection{Scope and delimitations}
+\label{sec:scope}
+
+The work focuses on \emph{home networks} and the constraints that come with them.
+The typical owner has a small or no budget, limited time for maintenance, consumer-grade network equipment such as an AVM FRITZ!Box, and no influence on the configuration of the \ac{ISP}.
+In return, requirements that dominate enterprise settings are out of scope: guaranteed availability, high traffic volumes, regulatory compliance and multi-tenant access management.
+
+Two network constraints are central to the work.
+First, the home network may sit behind \ac{CGN} or \ac{DS-Lite}, so that no inbound IPv4 connection can reach the home router~\cite{rfc6888,rfc6333}.
+Second, the home network may sit behind an additional firewall outside the owner's control, as is common in student dormitories, which may allow only outbound web traffic.
+Both constraints are modelled explicitly as connectivity scenarios (\autoref{sec:scenarios}).
+
+Three further limits apply.
+The work does not aim to test every available product.
+The selection in \autoref{sec:selection} covers each pattern with one or two representative solutions; the lab is designed so that further solutions can be added with little effort, and the methodology rather than a complete product ranking is the lasting contribution.
+The lab emulates the Internet on a single host with a defined link capacity and delay; it does not measure real \ac{ISP} networks or long-term availability.
+Finally, the security evaluation is limited to attacks that can be reproduced inside the isolated lab; it does not include vulnerability research on the tested software.
+
+\subsection{Structure of this work}
+\label{sec:structure}
+
+\autoref{sec:sota} introduces the technical foundations, defines the four exposure patterns, surveys the available solutions and reviews related work, which leads to the research gap.
+\autoref{sec:methodology} describes the experimental design: the lab topology, the connectivity scenarios, the selected solutions, the metrics and the measurement procedure.
+\autoref{sec:results} presents the measurement results per research question without interpretation.
+\autoref{sec:discussion} interprets the results, discusses threats to validity and condenses the findings into a decision guide for home-lab owners.
+\autoref{sec:conclusion} summarises the answers to the research questions and gives an outlook on future work.
