@@ -37,7 +37,9 @@ They make the evaluation falsifiable: each can be confirmed or rejected by speci
 \label{sec:topology}
 
 \autoref{fig:setup} shows the lab topology.
-It models a home network, the Internet with an \ac{ISP} in between, a rented server, and four kinds of clients.
+It consists of two routers: the home router $R_h$ and the router $R_r$, which represents the first router in the Internet.
+$R_r$ connects, through a switch, the remote clients, the rented server $S_r$ and an uplink to the real Internet.
+The uplink is used only for outgoing connections, for example to fetch software updates; no service is exposed or proxied to the real Internet, and all measured traffic stays inside the lab.
 \autoref{tab:roles} defines each role.
 
 \begin{figure}[htbp]
@@ -45,7 +47,7 @@ It models a home network, the Internet with an \ac{ISP} in between, a rented ser
     \includegraphics[width=0.7\linewidth]{experimental-setup.drawio.png}
     \caption{Lab topology}
     \label{fig:setup}
-    % TODO (Paul): add the ISP NAT R_c between R_r and R_h, and draw A_2 as a separate host in N_h.
+    % TODO (Paul): draw the switch and the outbound-only uplink at R_r, mark where the CGN function R_c runs, and draw A_2 as a separate host in N_h.
 \end{figure}
 
 \begin{table}[htbp]
@@ -59,8 +61,8 @@ It models a home network, the Internet with an \ac{ISP} in between, a rented ser
         \midrule
         $N_h$ & Home network: the private network behind $R_h$ that contains $S_h$, $A_2$ and $C_h$. \\
         $R_h$ & Home router. Performs \ac{NAT} for IPv4 with endpoint-independent mapping and runs a stateful firewall for IPv6, configured like a consumer router (\ac{CPE}). Has no static address. \\
-        $R_c$ & \ac{ISP} translator. Present only in the \ac{CGN} scenarios; performs a second \ac{NAT} with address-and-port-dependent mapping. \\
-        $R_r$ & Internet router. Connects all publicly reachable hosts and emulates the access link of $N_h$ (\autoref{sec:controlled}). \\
+        $R_c$ & \ac{ISP} translator. A function rather than a separate device: present only in the \ac{CGN} scenarios, where it performs a second \ac{NAT} with address-and-port-dependent mapping between $R_h$ and $R_r$. \\ % TODO (Paul): confirm on which router the CGN function runs (e.g. on R_r).
+        $R_r$ & First router in the Internet. Connects $S_r$, $C_e$, $C_r$ and $C_m$ through a switch, emulates the access link of $N_h$ (\autoref{sec:controlled}), and provides an outbound-only uplink to the real Internet. \\
         $S_r$ & Remote server with a static public address, as rented from a hosting provider. Runs the public gateway, entrypoint, coordination server or relay, depending on the implementation. \\
         $S_h$ & Home server. Runs application $A_1$ and the home-side components of the implementation (connector, local gateway, \ac{VPN} client). \\
         $A_1$, $A_2$ & Applications that clients want to reach. $A_1$ runs on $S_h$, $A_2$ on a separate host in $N_h$, to test whether an implementation can reach other hosts in the home network. \\
