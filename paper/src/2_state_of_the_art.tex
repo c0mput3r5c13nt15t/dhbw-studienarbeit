@@ -88,6 +88,15 @@ A \emph{reverse proxy} accepts client connections on behalf of one or more backe
 It may work at layer~7, where it terminates \ac{TLS}, parses \ac{HTTP} and routes by host name, or at layer~4, where it forwards a TCP or UDP stream without inspecting it.
 A layer-4 proxy can still route by host name if it reads the \ac{SNI} field of the unencrypted \ac{TLS} ClientHello and passes the encrypted stream through unchanged (\ac{SNI} passthrough).
 
+Routing by \ac{SNI} depends on the client sending the host name in clear text, and two developments affect this.
+First, some clients omit the \ac{SNI} extension, for example old \ac{TLS} libraries or clients that connect to an IP address instead of a name.
+Such clients cannot be routed by name, so an entry point that serves several services must fall back to a dedicated port or address per service.
+Large providers have recently made \ac{SNI} mandatory and reject connections without it, which indicates that these clients have become rare~\cite{auth0sni2025}.
+Second, \ac{ECH} encrypts the inner ClientHello, including the real \ac{SNI}, and leaves only a public outer name visible to intermediaries~\cite{rfc9849}.
+A proxy that routes by \ac{SNI} then sees only the outer name.
+\ac{ECH} is activated by the domain owner, who publishes its configuration in \ac{DNS}, so a self-hoster keeps control over whether it is used.
+RFC~9849 also defines a \emph{split mode}, in which a client-facing server decrypts only the outer layer and forwards the connection to the backend that terminates the inner \ac{TLS} session; this corresponds to the entry point and local gateway of pattern c (\autoref{sec:patterns}).
+
 The host where \ac{TLS} terminates is the \emph{trust boundary} of the connection: every party that terminates \ac{TLS} can read and modify the traffic.
 If a reverse proxy on a third-party server terminates \ac{TLS}, the operator of that server can read user data, including passwords and session cookies.
 End-to-end encryption between the client and the server at home is only preserved if \ac{TLS} terminates at home.
