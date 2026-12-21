@@ -266,6 +266,9 @@ Pangolin and NetBird, for example, offer both a public reverse proxy and private
 The evaluation therefore classifies each \emph{configuration} under test, not each product.
 Second, the implementations differ strongly in how much of their infrastructure can be operated by the user.
 Some are fully self-hostable and open source, others depend on a proprietary control plane even when the client software is open source.
+Tailscale is an example: its clients are open source, but its coordination service is proprietary and operated by the vendor.
+The open-source project Headscale reimplements this coordination server, so that the Tailscale clients can be used with a self-hosted control plane.
+Headscale usually lags behind the commercial service in features, but it covers the essential ones; it is therefore used as the implementation of pattern d in this work (\autoref{sec:selection}).
 For a target audience whose motivation is digital independence, this is a criterion of its own (RQ4).
 
 \subsection{Related work}
