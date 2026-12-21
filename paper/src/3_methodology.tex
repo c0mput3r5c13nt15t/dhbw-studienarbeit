@@ -128,6 +128,7 @@ Their selection follows the protocols in use rather than individual products, si
         \midrule
         Web, bulk & HTTP/1.1 and HTTP/2 over \ac{TLS} (TCP) & File sharing and photo libraries (Nextcloud, Immich, Erugo) \\
         Web, modern & HTTP/3 over QUIC (UDP) & Current browsers and web servers \\
+        Web, admin & HTTPS (TCP) under a separate host name & Administrative web interfaces (Proxmox, TrueNAS) \\
         Interactive & SSH (TCP) & Administration of the home server \\
         Real-time & Game server (UDP) & Multiplayer game servers, e.g.\ Factorio \\
         \bottomrule
@@ -139,7 +140,8 @@ The web server delivers static files of defined sizes, so that the measurements 
 The game server is used for the reachability test with a real client and complemented by synthetic UDP traffic for the performance metrics.
 
 Not every application is relevant for every client role.
-The \Guest uses the web applications and the game server; the \Owner additionally uses SSH, which stands for administrative interfaces that are not meant to be public.
+The \Guest uses the web applications and the game server; the \Owner additionally uses the administrative web interface and SSH, which are not meant to be public.
+The administrative web interface is served by the same web server as the other web applications, under its own host name, so that it differs from them only in who may reach it.
 This allows testing whether an implementation can make some services on the \HomeServer public while restricting others to the owner (metric F6).
 
 \subsection{Controlled variables}
@@ -221,7 +223,7 @@ Binary and categorical metrics are used where the underlying question is binary,
     F3 & Client software & Whether the \Guest and the \Owner need anything beyond a standard client. & yes/no per role \\
     F4 & IPv6 support & Ingress reachable over IPv6, and data plane works over IPv6, in N4 (curl -6, ping -6). & yes/no each \\
     F5 & Traffic locality & Bytes crossing the WAN interface of the \HomeRouter while the \Local downloads 1\,GB from the \HomeServer, divided by 1\,GB (nftables counters). & ratio, 0 = local \\
-    F6 & Selective access & SSH on the \HomeServer can be restricted to the \Local and the \Owner while the web applications stay public; mechanism recorded. & yes/no \\
+    F6 & Selective access & The administrative web interface and SSH on the \HomeServer can be restricted to the \Local and the \Owner while the other web applications stay public; mechanism recorded. & yes/no \\
     F7 & Third-party dependencies & External services required: \ac{VPS}, hosted control plane, \ac{DNS} \ac{API}, certificate authority. & count, listed \\
     \bottomrule
 \end{xltabular}
