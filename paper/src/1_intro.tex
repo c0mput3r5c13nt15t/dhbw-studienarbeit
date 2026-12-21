@@ -48,23 +48,23 @@ This work aims to close that gap with a reproducible laboratory environment and 
 The work is guided by one main research question:
 
 \begin{quote}
-    \textbf{RQ:} Which exposure pattern suits which home-network situation, judged by reachability, network performance, security and operational effort, when measured in one reproducible lab?
+    \textbf{RQ:} Which solution pattern suits which home-network situation, judged by reachability, network performance, security and operational effort, when measured in one reproducible lab?
 \end{quote}
 
 The main question is broken down into four sub-questions.
 Each sub-question corresponds to one group of metrics in \autoref{sec:metrics} and to one section of the results.
 
 \begin{description}[leftmargin=1.2cm, style=nextline]
-    \item[RQ1] \textbf{Reachability.} Under which residential connectivity scenarios (public dynamic IPv4, \ac{CGN}, \ac{CGN} with an outbound-only firewall, dual stack with IPv6) does each exposure pattern make a service reachable, and what does it require from the home router, the clients and third parties?
+    \item[RQ1] \textbf{Reachability.} Under which residential connectivity scenarios (public dynamic IPv4, \ac{CGN}, \ac{CGN} with an outbound-only firewall, dual stack with IPv6) does each solution pattern make a service reachable, and what does it require from the home router, the clients and third parties?
     \item[RQ2] \textbf{Performance and resource cost.} How much delay, delay variation, loss and goodput reduction does each pattern add compared with a direct baseline, for TCP and UDP services, and how much CPU, memory and disk does it consume?
     \item[RQ3] \textbf{Security.} How does each pattern change the attack surface reachable by a remote attacker, which attacks remain possible, and which parties can read user traffic?
-    \item[RQ4] \textbf{Operational effort and independence.} How much configuration, manual work and maintenance does each solution need, and how far can it run without proprietary or third-party-controlled components?
+    \item[RQ4] \textbf{Operational effort and independence.} How much configuration, manual work and maintenance does each implementation need, and how far can it run without proprietary or third-party-controlled components?
 \end{description}
 
 The work makes three contributions.
-First, it defines a vendor-neutral taxonomy of four \emph{exposure patterns} and a consistent terminology grounded in the relevant \ac{IETF} standards (\autoref{sec:sota}).
-Second, it provides a reproducible, modular lab in which every combination of exposure solution, connectivity scenario and application can be built and measured from code, together with a catalogue of 39 operationally defined metrics (\autoref{sec:methodology}).
-Third, it applies this lab to a selection of current open-source and commercial solutions and turns the measurements into practical recommendations of the form \enquote{if your connection and requirements look like this, use that} (\autoref{sec:results} and \autoref{sec:discussion}).
+First, it defines a vendor-neutral taxonomy of four \emph{solution patterns} and a consistent terminology grounded in the relevant \ac{IETF} standards (\autoref{sec:sota}).
+Second, it provides a reproducible, modular lab in which every combination of implementation, connectivity scenario and application can be built and measured from code, together with a catalogue of 39 operationally defined metrics (\autoref{sec:methodology}).
+Third, it applies this lab to one example implementation of each pattern and turns the measurements into practical recommendations of the form \enquote{if your connection and requirements look like this, use that} (\autoref{sec:results} and \autoref{sec:discussion}).
 
 The third contribution deserves emphasis.
 The target audience of this work includes home-lab owners who are not primarily interested in the measurement method but in a sound decision.
@@ -83,16 +83,18 @@ Second, the home network may sit behind an additional firewall outside the owner
 Both constraints are modelled explicitly as connectivity scenarios (\autoref{sec:scenarios}).
 
 Three further limits apply.
-The work does not aim to test every available product.
-The selection in \autoref{sec:selection} covers each pattern with one or two representative solutions; the lab is designed so that further solutions can be added with little effort, and the methodology rather than a complete product ranking is the lasting contribution.
+The work compares solution patterns, not products.
+It is neither possible nor the aim of this work to test every available implementation.
+Instead, it provides the methodology and the test framework, and evaluates one example implementation for each pattern (\autoref{sec:selection}).
+The lab is designed so that further implementations can be added with little effort; the methodology rather than a complete product ranking is the lasting contribution.
 The lab emulates the Internet on a single host with a defined link capacity and delay; it does not measure real \ac{ISP} networks or long-term availability.
 Finally, the security evaluation is limited to attacks that can be reproduced inside the isolated lab; it does not include vulnerability research on the tested software.
 
 \subsection{Structure of this work}
 \label{sec:structure}
 
-\autoref{sec:sota} introduces the technical foundations, defines the four exposure patterns, surveys the available solutions and reviews related work, which leads to the research gap.
-\autoref{sec:methodology} describes the experimental design: the lab topology, the connectivity scenarios, the selected solutions, the metrics and the measurement procedure.
+\autoref{sec:sota} introduces the technical foundations, defines the four solution patterns, surveys available implementations and reviews related work, which leads to the research gap.
+\autoref{sec:methodology} describes the experimental design: the lab topology, the connectivity scenarios, the selected implementations, the metrics and the measurement procedure.
 \autoref{sec:results} presents the measurement results per research question without interpretation.
 \autoref{sec:discussion} interprets the results, discusses threats to validity and condenses the findings into a decision guide for home-lab owners.
 \autoref{sec:conclusion} summarises the answers to the research questions and gives an outlook on future work.

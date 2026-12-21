@@ -4,8 +4,8 @@
 % Page budget (of ~70 pages main text): about 15 pages.
 
 This chapter first introduces the technical foundations needed to reason about exposing a service from a home network (\autoref{sec:foundations}).
-On this basis, \autoref{sec:patterns} defines four abstract exposure patterns and the terminology used in the rest of the work.
-\autoref{sec:solutions} surveys concrete solutions that implement these patterns, and \autoref{sec:related} reviews related scientific work.
+On this basis, \autoref{sec:patterns} defines four general solution patterns and the terminology used in the rest of the work.
+\autoref{sec:solutions} surveys concrete implementations of these patterns, and \autoref{sec:related} reviews related scientific work.
 \autoref{sec:gap} concludes with the research gap that this work addresses.
 
 \subsection{Technical foundations}
@@ -103,7 +103,7 @@ Pletinckx, Kruegel and Vigna showed that this mechanism is easy to misconfigure:
 
 A tunnel encapsulates packets of one connection inside packets of another.
 A \ac{VPN} combines a tunnel with authentication and encryption, so that two hosts or networks can communicate as if they were directly connected.
-WireGuard has become the dominant \ac{VPN} protocol for the solutions considered in this work~\cite{donenfeld2017wireguard}.
+WireGuard has become the dominant \ac{VPN} protocol for the implementations considered in this work~\cite{donenfeld2017wireguard}.
 Its design uses a fixed set of modern primitives (a Noise-based handshake with Curve25519, ChaCha20-Poly1305 and BLAKE2s), consists of roughly 4{,}000 lines of kernel code, and does not respond to unauthenticated packets, which makes a WireGuard endpoint invisible to port scans.
 WireGuard adds 60 bytes of overhead per packet over IPv4 (80 bytes over IPv6), which reduces the usable \ac{MTU} and therefore goodput.
 
@@ -138,19 +138,19 @@ OpenSSH uses the hybrid \texttt{mlkem768x25519-sha256} by default since version~
 WireGuard has no post-quantum key exchange; its optional pre-shared key can be mixed into the handshake as a symmetric safeguard, which protects against a future quantum attacker only if the key is distributed out of band~\cite{donenfeld2017wireguard}.
 Because an exposure path often consists of several encrypted hops, the post-quantum protection of a path is only as strong as its weakest hop (\autoref{sec:metrics}).
 
-\subsection{Exposure patterns}
+\subsection{General solution patterns}
 \label{sec:patterns}
 
-The solutions found in practice differ widely in their features and marketing, but they follow a small number of architectures.
-This work groups them into four \emph{exposure patterns}, shown in \autoref{fig:patterns}.
+The products found in practice differ widely in their features and marketing, but they follow a small number of architectures.
+This work groups them into four \emph{solution patterns}, shown in \autoref{fig:patterns}.
 A pattern describes where traffic from an external client enters, which party terminates the encryption and in which direction the connections between the components are established.
-A concrete product together with its configuration is called an \emph{exposure solution}; it implements one pattern.
+A concrete product together with its configuration is called an \emph{implementation}; it implements one pattern.
 The distinction allows statements about patterns that hold independently of a particular product.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.85\linewidth]{exposing-options.drawio.png}
-    \caption[Exposure patterns a to d]{The four exposure patterns. Arrows show the direction in which connections are established; the lock marks the point where the client's encryption terminates (red: \ac{TLS} terminated, blue: encrypted traffic forwarded unchanged).}
+    \caption[General solution patterns a to d]{The four general solution patterns. Arrows show the direction in which connections are established; the lock marks the point where the client's encryption terminates (red: \ac{TLS} terminated, blue: encrypted traffic forwarded unchanged).}
     \label{fig:patterns}
     % TODO (Paul): check that the lock colours in the drawio figure match this caption.
 \end{figure}
@@ -171,9 +171,9 @@ Because the connection is outbound, the pattern works behind \ac{CGN} and most f
 The gateway can be a commercial service, such as Cloudflare Tunnel, or a self-operated server.
 In both cases, the gateway operator can read all traffic, and the server at home sees the gateway rather than the client as the source of every request unless the client address is forwarded (\autoref{sec:proxy}).
 
-\paragraph{Pattern c: public entrypoint with a local gateway.}
+\paragraph{Pattern c: public entry point with a local gateway.}
 As in pattern b, a public server accepts connections and the home network connects to it outbound.
-The public server, called the entrypoint here, does not terminate \ac{TLS}; it forwards the encrypted stream, for example by \ac{SNI} passthrough, through a tunnel to a local gateway that terminates \ac{TLS} at home.
+The public server, called the entry point here, does not terminate \ac{TLS}; it forwards the encrypted stream, for example by \ac{SNI} passthrough, through a tunnel to a local gateway that terminates \ac{TLS} at home.
 This keeps the trust boundary inside the home network, at the cost of operating two components.
 A frequent realisation is a rented \ac{VPS} with a layer-4 proxy and a WireGuard tunnel to the home server.
 Pattern c and pattern b both hide the address of the home network, which removes the origin exposure that affects a proxy in front of a forwarded port~\cite{vissers2015cloudpiercer}.
@@ -190,7 +190,7 @@ They are hypotheses derived from the architecture; \autoref{sec:methodology} des
 
 \begin{table}[htbp]
     \centering
-    \caption{Structural properties of the exposure patterns, derived from their architecture}
+    \caption{Structural properties of the solution patterns, derived from their architecture}
     \label{tab:pattern-properties}
     \small
     \begin{tabularx}{\textwidth}{X c c c c}
@@ -217,21 +217,21 @@ The patterns can be combined.
 A common combination uses pattern b or c for services that external users need and pattern d for administrative interfaces that only the owner uses.
 Such combinations are not evaluated as separate patterns; the discussion addresses them in \autoref{sec:discussion}.
 
-\subsection{Available solutions}
+\subsection{Available implementations}
 \label{sec:solutions}
 
 The number of products for exposing self-hosted services has grown quickly, and new projects appear regularly.
-\autoref{tab:solutions} lists widely used solutions per pattern.
-The overview is not exhaustive; it shows the range of design choices and serves as the population from which \autoref{sec:selection} draws the solutions under test.
+\autoref{tab:solutions} lists widely used implementations per pattern.
+The overview is not exhaustive; it shows the range of design choices and serves as the population from which \autoref{sec:selection} draws the implementations under test.
 
 \begin{table}[htbp]
     \centering
-    \caption[Overview of exposure solutions]{Overview of exposure solutions by pattern (as of December 2026)}
+    \caption[Overview of implementations]{Overview of implementations by pattern (as of December 2026)}
     \label{tab:solutions}
     \small
     \begin{tabularx}{\textwidth}{c l X}
         \toprule
-        \textbf{Pattern} & \textbf{Solution}                     & \textbf{Characteristics}                                                                                      \\
+        \textbf{Pattern} & \textbf{Implementation}                   & \textbf{Characteristics}                                                                                      \\
         \midrule
         a                & Router port forwarding + \ac{DynDNS}  & Built into consumer routers; often combined with a local reverse proxy such as Caddy, nginx or Traefik.      \\
         a                & IPv6 firewall pinhole                 & Router opens a port for one host's global address; no address translation.                                  \\
@@ -255,7 +255,7 @@ Two observations from the survey shape the methodology.
 First, products blur the pattern boundaries.
 Pangolin and NetBird, for example, offer both a public reverse proxy and private client access, and Cloudflare offers a \ac{VPN} client in addition to its tunnel.
 The evaluation therefore classifies each \emph{configuration} under test, not each product.
-Second, the solutions differ strongly in how much of their infrastructure can be operated by the user.
+Second, the implementations differ strongly in how much of their infrastructure can be operated by the user.
 Some are fully self-hostable and open source, others depend on a proprietary control plane even when the client software is open source.
 For a target audience whose motivation is digital independence, this is a criterion of its own (RQ4).
 
@@ -270,7 +270,7 @@ They found that security practice is largely unstructured, that participants rel
 Internet-facing instances were perceived as the main risk, and some participants never updated their installation after setting it up.
 A follow-up study with a representative US sample estimated that up to 8.4\,\% of adults self-host, mostly websites on home servers~\cite{groeber2024privateclouds}.
 Neither study measures how services are exposed.
-Their findings support two design decisions of this work: security has to be evaluated together with ease of use, and the maintenance effort of a solution is a security property, because unmaintained software accumulates vulnerabilities.
+Their findings support two design decisions of this work: security has to be evaluated together with ease of use, and the maintenance effort of an implementation is a security property, because unmaintained software accumulates vulnerabilities.
 
 \paragraph{Home connectivity.}
 The measurements of \ac{CGN} deployment by Richter et al.~\cite{richter2016cgn} and of IPv6 home networks by Rye, Levin and Beverly~\cite{rye2025firewalls} have been discussed in \autoref{sec:cgn} and \autoref{sec:ipv6}.
@@ -301,7 +301,7 @@ This shows that the rule set of a consumer router is itself attack surface, whic
 
 \paragraph{Grey literature.}
 Practical guidance on exposing home-lab services is found mostly in blog posts, video tutorials, forum discussions and vendor documentation.
-These sources are valuable for understanding which solutions are popular and how they are configured, and they were used to compile \autoref{tab:solutions}.
+These sources are valuable for understanding which implementations are popular and how they are configured, and they were used to compile \autoref{tab:solutions}.
 They do not, however, provide reproducible measurements, and many are written by vendors or affiliates.
 This work does not cite them as evidence for any measured property.
 
@@ -313,10 +313,10 @@ The following conclusions summarise the state of the art:
 
 \begin{enumerate}
     \item Self-hosting is common, and its operators struggle with secure exposure of their services~\cite{groeber2023cloud,groeber2024privateclouds}.
-    \item \ac{CGN} and IPv6 change which exposure patterns are possible and how risky they are~\cite{richter2016cgn,rye2025firewalls}.
+    \item \ac{CGN} and IPv6 change which solution patterns are possible and how risky they are~\cite{richter2016cgn,rye2025firewalls}.
     \item Individual technologies are well studied: NAT traversal~\cite{ford2005p2p,trautwein2026dcutr}, mesh \acp{VPN}~\cite{kjorveziroski2024meshvpn}, WireGuard~\cite{donenfeld2017wireguard,dekker2020vpn} and weaknesses of gateways~\cite{vissers2015cloudpiercer,pletinckx2025proxy,deng2025firewalls}.
-    \item A reproducible comparison of the different exposure patterns for home networks, covering reachability, performance, security and operational effort under the same conditions, is missing.
+    \item A reproducible comparison of the different solution patterns for home networks, covering reachability, performance, security and operational effort under the same conditions, is missing.
 \end{enumerate}
 
 This work addresses the last point.
-The closest existing study~\cite{kjorveziroski2024meshvpn} compares solutions within one pattern and in a data-centre setting; this work compares across patterns, from a home network under realistic connectivity constraints, and adds the security and operational dimensions that matter to self-hosters.
+The closest existing study~\cite{kjorveziroski2024meshvpn} compares implementations within one pattern and in a data-centre setting; this work compares across patterns, from a home network under realistic connectivity constraints, and adds the security and operational dimensions that matter to self-hosters.
