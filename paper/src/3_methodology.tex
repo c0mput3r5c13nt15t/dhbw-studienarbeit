@@ -150,7 +150,7 @@ All variables other than the independent ones are held constant across runs:
     \item \textbf{Link capacity:} The access link between $R_r$ and $R_h$ is shaped asymmetrically to 100\,Mbit/s downstream and 25\,Mbit/s upstream with a token bucket shaper (\texttt{tc}). This mimics a typical residential connection and makes the link, not the lab host, the bottleneck. The upstream direction matters most for exposed services, because every response from $S_h$ to an external client leaves $N_h$ through it.
     \item \textbf{Delay and loss:} Each link to $R_r$ has a fixed one-way delay emulated with \texttt{netem}, initially 10\,ms, and no loss. A second series with 1\,\% loss tests robustness, following~\cite{kjorveziroski2024meshvpn}. % TODO: replace 10 ms with a value measured on a real residential connection.
     \item \textbf{NAT behaviour:} $R_h$ uses endpoint-independent mapping and filtering as recommended for \ac{CPE}~\cite{rfc4787}; $R_c$ uses address-and-port-dependent mapping, as is common for \ac{CGN}.
-    \item \textbf{Hardware and software:} All hosts are virtual machines with the same number of virtual CPUs and the same memory for every run. All software versions are pinned in the lab definition and recorded with every result.
+    \item \textbf{Hardware and software:} Every run uses the same physical hosts with the same configuration. All software versions are pinned in the lab definition and recorded with every result.
 \end{itemize}
 
 \subsection{Selection of example implementations}
@@ -350,9 +350,11 @@ Each result names the test case that produced it, so that a \enquote{no} in a re
 \label{sec:lab-impl}
 
 The lab is defined entirely as code, so that every result can be reproduced by building the same definition again.
-% TODO (Paul): the tooling decision (NixOS, Ansible or both) is still open. The text below assumes NixOS; adapt if you choose Ansible.
-The implementation uses NixOS, whose declarative system configurations and pinned package sets (flakes) describe each host completely, including the exact software versions.
-The NixOS test framework starts the hosts as virtual machines connected by virtual networks on a single physical machine and runs test scripts against them, which matches the needs of this work.
+% TODO (Paul): tooling not final. Proposed direction (see lab plan): containerlab for the virtual lab, Ansible roles shared by the virtual and the physical inventory, versions pinned. Update this paragraph once decided.
+Two environments use the same definition.
+A virtual lab on a single machine is used to develop and debug the implementations and test scripts.
+The measurements reported in \autoref{sec:results} run on physical hardware, so that the performance results are not distorted by virtualisation.
+All hosts are configured by the same automation code in both environments, and every software version is pinned.
 
 The structure of the lab code mirrors the test matrix.
 Implementations, connectivity scenarios, path modes and applications are separate modules with a common interface: a scenario module configures only $R_h$, $R_c$ and the upstream firewall, an implementation module configures only $S_r$, $S_h$ and the clients, and an application module configures only the services on $S_h$ and $A_2$.
