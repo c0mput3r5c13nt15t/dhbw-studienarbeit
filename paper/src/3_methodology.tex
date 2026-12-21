@@ -57,7 +57,7 @@ The uplink is used only for outgoing connections, for example to fetch software 
     \small
     \begin{tabularx}{\textwidth}{l X}
         \toprule
-        \textbf{Role} & \textbf{Description} \\
+        \rowcolor{white}\textbf{Role} & \textbf{Description} \\
         \midrule
         \HomeNet & Home network: the private network behind the \HomeRouter that contains the \HomeServer and \Local. \\
         \HomeRouter & Home router. Performs \ac{NAT} for IPv4 with endpoint-independent mapping and runs a stateful firewall for IPv6, configured like a consumer router (\ac{CPE}). Has no static address. \\
@@ -96,7 +96,7 @@ It is the first question a home-lab owner can answer about their own setup and d
     \small
     \begin{tabularx}{\textwidth}{l l X}
         \toprule
-        \textbf{ID} & \textbf{Name} & \textbf{Configuration} \\
+        \rowcolor{white}\textbf{ID} & \textbf{Name} & \textbf{Configuration} \\
         \midrule
         N1 & Public IPv4 & \HomeRouter receives a public, dynamic IPv4 address. Inbound connections are possible after port forwarding. IPv4 only. \\
         N2 & \ac{CGN} & \HomeRouter receives an address from \texttt{100.64.0.0/10}; the \InetRouter translates it to a shared public address. No inbound IPv4. \\
@@ -123,7 +123,7 @@ Their selection follows the protocols in use rather than individual products, si
     \small
     \begin{tabularx}{\textwidth}{l l X}
         \toprule
-        \textbf{Class} & \textbf{Protocol} & \textbf{Represents} \\
+        \rowcolor{white}\textbf{Class} & \textbf{Protocol} & \textbf{Represents} \\
         \midrule
         Web, bulk & HTTP/1.1 and HTTP/2 over \ac{TLS} (TCP) & File sharing and photo libraries (Nextcloud, Immich, Erugo) \\
         Web, modern & HTTP/3 over QUIC (UDP) & Current browsers and web servers \\
@@ -174,7 +174,7 @@ Each pattern is therefore represented by one example implementation, selected wi
     \small
     \begin{tabularx}{\textwidth}{l c X}
         \toprule
-        \textbf{ID} & \textbf{Pattern} & \textbf{Configuration} \\
+        \rowcolor{white}\textbf{ID} & \textbf{Pattern} & \textbf{Configuration} \\
         \midrule
         B0 & -- & Baseline: the \Guest reaches the \HomeServer directly, no \ac{NAT}, tunnel or proxy. \\
         A  & a  & Port forwarding on the \HomeRouter, \ac{DynDNS} update client, Caddy as local reverse proxy on the \HomeServer. In N4, an IPv6 firewall pinhole replaces the port forwarding. \\
@@ -208,13 +208,13 @@ Binary and categorical metrics are used where the underlying question is binary,
 \label{sec:metrics-reachability}
 
 \begin{xltabular}{\textwidth}{l p{3.2cm} X l}
-    \caption{Reachability metrics}\label{tab:metrics-f}\\
+    \rowcolor{white}\caption{Reachability metrics}\label{tab:metrics-f}\\
     \toprule
-    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \rowcolor{white}\textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
     \midrule
     \endfirsthead
     \toprule
-    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \rowcolor{white}\textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
     \midrule
     \endhead
     F1 & Reachability & \Guest completes 100 consecutive requests to each application in each scenario (curl, ssh, game client). & yes/no per cell \\
@@ -239,13 +239,13 @@ The resource measurements on the \VPS thus feed directly into the recurring cost
 Where an implementation forwards only \ac{HTTP} (a layer-7 proxy), packet-level probes cannot pass, and request latency for a 1-byte object replaces the round-trip delay; such values are labelled.
 
 \begin{xltabular}{\textwidth}{l p{3.2cm} X l}
-    \caption{Performance and resource metrics}\label{tab:metrics-p}\\
+    \rowcolor{white}\caption{Performance and resource metrics}\label{tab:metrics-p}\\
     \toprule
-    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \rowcolor{white}\textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
     \midrule
     \endfirsthead
     \toprule
-    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \rowcolor{white}\textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
     \midrule
     \endhead
     P1 & Round-trip delay & 60\,s of probes at 10\,ms intervals; median, p95 and p99~\cite{rfc2681} (irtt; h2load for layer-7). & ms \\
@@ -270,13 +270,13 @@ All attacks are carried out from the \Attacker inside the isolated lab.
 The security metrics are designed around the attack surface concept of Manadhata and Wing, which counts the entry points that an attacker can reach~\cite{manadhata2011attacksurface}, and extend it by the attacks that the related work identified for the individual patterns.
 
 \begin{xltabular}{\textwidth}{l p{3.2cm} X l}
-    \caption{Security metrics}\label{tab:metrics-s}\\
+    \rowcolor{white}\caption{Security metrics}\label{tab:metrics-s}\\
     \toprule
-    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \rowcolor{white}\textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
     \midrule
     \endfirsthead
     \toprule
-    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \rowcolor{white}\textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
     \midrule
     \endhead
     S1 & Exposed ports & Open TCP and UDP ports on the public addresses of the \HomeRouter and the \VPS (full TCP scan, top 1000 UDP; nmap). & count per host \\
@@ -302,13 +302,13 @@ This work replaces them with proxies that can be counted.
 Configuration size is measured on the lab code itself, which is possible because every implementation is defined declaratively (\autoref{sec:lab-impl}).
 
 \begin{xltabular}{\textwidth}{l p{3.2cm} X l}
-    \caption{Operational effort and independence metrics}\label{tab:metrics-o}\\
+    \rowcolor{white}\caption{Operational effort and independence metrics}\label{tab:metrics-o}\\
     \toprule
-    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \rowcolor{white}\textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
     \midrule
     \endfirsthead
     \toprule
-    \textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
+    \rowcolor{white}\textbf{ID} & \textbf{Metric} & \textbf{Measurement} & \textbf{Unit} \\
     \midrule
     \endhead
     O1 & Configuration size & Non-comment lines of lab code that the implementation adds, after a fixed formatter. & lines \\
@@ -384,7 +384,7 @@ The design supports this by mapping each axis of the experiment to a question th
     \small
     \begin{tabularx}{\textwidth}{X l l}
         \toprule
-        \textbf{Reader's question} & \textbf{Lab axis} & \textbf{Metrics} \\
+        \rowcolor{white}\textbf{Reader's question} & \textbf{Lab axis} & \textbf{Metrics} \\
         \midrule
         Can I receive inbound connections at home (public IPv4, \ac{CGN}, dorm firewall, IPv6)? & Scenario N1--N4 & F1, F2 \\
         Who needs access: only me, or also friends without technical knowledge? & Client role & F3, F6, S2 \\

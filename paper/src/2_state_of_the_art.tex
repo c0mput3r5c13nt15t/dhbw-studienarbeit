@@ -204,7 +204,7 @@ They are hypotheses derived from the architecture; \autoref{sec:methodology} des
     \small
     \begin{tabularx}{\textwidth}{X c c c c}
         \toprule
-        \textbf{Property}                              & \textbf{a}       & \textbf{b} & \textbf{c} & \textbf{d}            \\
+        \rowcolor{white}\textbf{Property}                              & \textbf{a}       & \textbf{b} & \textbf{c} & \textbf{d}            \\
         \midrule
         Needs inbound reachability of the home router  & yes              & no         & no         & no\textsuperscript{1} \\
         Needs a publicly reachable third-party host    & no               & yes        & yes        & yes\textsuperscript{2} \\
@@ -240,7 +240,7 @@ The overview is not exhaustive; it shows the range of design choices and serves 
     \small
     \begin{tabularx}{\textwidth}{c l X}
         \toprule
-        \textbf{Pattern} & \textbf{Implementation}                   & \textbf{Characteristics}                                                                                      \\
+        \rowcolor{white}\textbf{Pattern} & \textbf{Implementation}                   & \textbf{Characteristics}                                                                                      \\
         \midrule
         a                & Router port forwarding + \ac{DynDNS}  & Built into consumer routers; often combined with a local reverse proxy such as Caddy, nginx or Traefik.      \\
         a                & IPv6 firewall pinhole                 & Router opens a port for one host's global address; no address translation.                                  \\
