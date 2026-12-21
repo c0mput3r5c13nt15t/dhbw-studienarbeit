@@ -229,6 +229,11 @@ Binary and categorical metrics are used where the underlying question is binary,
 \label{sec:metrics-performance}
 
 Performance metrics are reported in absolute terms and relative to the baseline B0.
+Resource metrics (R1 to R4) are reported separately for each host, because the location of the load matters.
+CPU, memory and disk on a rented \ac{VPS} are paid for every month and cost considerably more than the same resources on hardware the owner already runs at home.
+An implementation that only forwards traffic on $S_r$ and does the expensive work, such as \ac{TLS} termination and application logic, on $S_h$ can therefore run on the smallest and cheapest server tier, whereas one that places heavy components on $S_r$ needs a larger one.
+The resource measurements on $S_r$ thus feed directly into the recurring cost (I3).
+
 Where an implementation forwards only \ac{HTTP} (a layer-7 proxy), packet-level probes cannot pass, and request latency for a 1-byte object replaces the round-trip delay; such values are labelled.
 
 \begin{xltabular}{\textwidth}{l p{3.2cm} X l}
@@ -314,7 +319,7 @@ Configuration size is measured on the lab code itself, which is possible because
     O8 & Documentation and support & Official self-hosting guide; active contributors in 12 months; median time to first issue response; company offering commercial support. & yes/no; count; days; yes/no \\
     I1 & Open-source licence & All components, including control plane and relay, under an OSI-approved licence. & yes/partial/no \\
     I2 & Self-hostability & All components can run on infrastructure the user controls. & yes/partial/no \\
-    I3 & Recurring cost & Monthly cost of required third-party services at lab usage, at a stated date. & EUR/month \\
+    I3 & Recurring cost & Monthly cost of required third-party services at a stated date: the cheapest \ac{VPS} tier that covers the peak of R1 to R4 on $S_r$, plus any paid service tier. & EUR/month \\
     \bottomrule
 \end{xltabular}
 
