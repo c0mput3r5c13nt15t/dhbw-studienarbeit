@@ -191,7 +191,7 @@
     </mxGraphModel>
   </diagram>
   <diagram name="experimental-setup" id="tkmpat9TfKPcaFcubnEj">
-    <mxGraphModel dx="553" dy="492" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="365" dy="325" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -221,7 +221,7 @@
         <mxCell id="uSIvO4NJ9oz5X5AQy0Qj-10" edge="1" parent="1" source="piZa3Vx5QO8taCmctPAD-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;endArrow=none;endFill=0;strokeWidth=2;" target="uSIvO4NJ9oz5X5AQy0Qj-2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="uSIvO4NJ9oz5X5AQy0Qj-16" edge="1" parent="1" source="uSIvO4NJ9oz5X5AQy0Qj-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;strokeWidth=2;endArrow=none;endFill=0;" target="piZa3Vx5QO8taCmctPAD-1">
+        <mxCell id="uSIvO4NJ9oz5X5AQy0Qj-16" edge="1" parent="1" source="uSIvO4NJ9oz5X5AQy0Qj-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;strokeWidth=2;endArrow=none;endFill=0;dashed=1;" target="piZa3Vx5QO8taCmctPAD-1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="uSIvO4NJ9oz5X5AQy0Qj-19" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontFamily=CMU Sans Serif;" value="vps" vertex="1">
@@ -331,6 +331,9 @@
         </mxCell>
         <mxCell id="uSIvO4NJ9oz5X5AQy0Qj-32" parent="piZa3Vx5QO8taCmctPAD-21" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontFamily=CMU Sans Serif;" value="Internet" vertex="1">
           <mxGeometry height="30" width="60" x="14.120000000000005" y="17" as="geometry" />
+        </mxCell>
+        <mxCell id="fC8DVwk1Gzpj19Jw4eSq-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;rounded=0;fontFamily=CMU Sans Serif;" value="(outbound only)" vertex="1">
+          <mxGeometry height="30" width="109" x="71.88" y="504" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
