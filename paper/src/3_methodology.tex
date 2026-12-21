@@ -125,7 +125,7 @@ Their selection follows the protocols in use rather than individual products, si
         \toprule
         \rowcolor{white}\textbf{Class} & \textbf{Protocol} & \textbf{Represents} \\
         \midrule
-        Web, bulk & HTTP/1.1 and HTTP/2 over \ac{TLS} (TCP) & File sharing and photo libraries (Nextcloud, Immich, Erugo) \\
+        Web, bulk & HTTP/1.1 and HTTP/2 over \ac{TLS} (TCP) & File sharing, photo libraries and media streaming (Nextcloud, Immich, Erugo, Jellyfin) \\
         Web, modern & HTTP/3 over QUIC (UDP) & Current browsers and web servers \\
         Web, admin & HTTPS (TCP) under a separate host name & Administrative web interfaces (Proxmox, TrueNAS) \\
         Interactive & SSH (TCP) & Administration of the home server \\
@@ -231,6 +231,14 @@ Binary and categorical metrics are used where the underlying question is binary,
 \label{sec:metrics-performance}
 
 Performance metrics are reported in absolute terms and relative to the baseline B0.
+Media streaming, for example from a Jellyfin server, uses the same transport as the bulk web applications: \ac{HTTP} over \ac{TLS}, as progressive download or as segments of an adaptive stream.
+Because the player buffers several seconds of video, delay and delay variation hardly affect playback once it has started.
+Playback stalls when the sustained goodput from the \HomeServer to the client falls below the bitrate of the video.
+P9 therefore derives the streaming capacity from the goodput in the upstream direction of the \HomeNet, which every response to an external client has to pass.
+It uses a low percentile of the per-second goodput rather than the median, because short drops cause stalls.
+The reference bitrates are the connection speeds that Netflix recommends for 720p, 1080p and 4K (3, 5 and 15\,Mbit/s)~\cite{netflixspeeds}; self-hosted media files that are played without transcoding often have higher bitrates, so these values are lower bounds.
+The start and seek time of a stream is covered by the connection setup time (P6).
+
 Resource metrics (R1 to R4) are reported separately for each host, because the location of the load matters.
 CPU, memory and disk on a rented \ac{VPS} are paid for every month and cost considerably more than the same resources on hardware the owner already runs at home.
 An implementation that only forwards traffic on the \VPS and does the expensive work, such as \ac{TLS} termination and application logic, on the \HomeServer can therefore run on the smallest and cheapest server tier, whereas one that places heavy components on the \VPS needs a larger one.
@@ -251,11 +259,12 @@ Where an implementation forwards only \ac{HTTP} (a layer-7 proxy), packet-level 
     P1 & Round-trip delay & 60\,s of probes at 10\,ms intervals; median, p95 and p99~\cite{rfc2681} (irtt; h2load for layer-7). & ms \\
     P2 & Packet delay variation & p99 minus minimum of the P1 samples~\cite{rfc5481}. & ms \\
     P3 & Packet loss ratio & UDP at 50\,\% and 90\,\% of link capacity for 60\,s~\cite{rfc7680} (iperf3 -u). & \% \\
-    P4 & TCP goodput & 60\,s transfer, 1 and 4 parallel streams, both directions (reported separately for the 100 and 25\,Mbit/s directions)~\cite{rfc6349} (iperf3; curl for layer-7). & Mbit/s \\
+    P4 & TCP goodput & 60\,s transfer, 1 and 4 parallel streams, both directions (reported separately for the 100 and 25\,Mbit/s directions), sampled in 1\,s intervals~\cite{rfc6349} (iperf3; curl for layer-7). & Mbit/s \\
     P5 & Goodput efficiency & P4 divided by P4 of the baseline. & \% \\
     P6 & Connection setup time & Time to first byte of a new HTTPS connection; time to the SSH prompt (curl -w). & ms \\
     P7 & Delay under load & P1 while P4 saturates the link (bufferbloat). & ms (p95) \\
     P8 & Encapsulation overhead & Path \ac{MTU} through the implementation compared with 1500\,B (tracepath). & B/packet \\
+    P9 & Streaming capacity & Highest reference video quality whose bitrate stays below the 10th percentile of the 1\,s goodput samples of P4 in the upstream direction of the \HomeNet (derived). & 720p/1080p/4K \\
     R1 & CPU, idle & Mean CPU of the implementation's services over 10\,min without traffic, on the \VPS, \HomeServer, \Owner (cgroup v2). & \% of a core \\
     R2 & CPU, under load & CPU time during P4 divided by transferred data. & CPU-s/GB \\
     R3 & Memory & Mean at idle and peak during P4 (cgroup v2). & MiB \\
@@ -388,7 +397,7 @@ The design supports this by mapping each axis of the experiment to a question th
         \midrule
         Can I receive inbound connections at home (public IPv4, \ac{CGN}, dorm firewall, IPv6)? & Scenario N1--N4 & F1, F2 \\
         Who needs access: only me, or also friends without technical knowledge? & Client role & F3, F6, S2 \\
-        What do I host: website, file sharing, game server, admin interface? & Application & F1, P1, P4, P7 \\
+        What do I host: website, file sharing, media server, game server, admin interface? & Application & F1, P1, P4, P7, P9 \\
         Am I willing to rent a server or depend on a company? & Pattern & I1--I3, S4 \\
         How much time do I want to spend on setup and updates? & Pattern & O1--O4 \\
         \bottomrule
