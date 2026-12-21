@@ -11,6 +11,7 @@
 
 % Tabelle und Grafiken
 \usepackage{tabularx}
+\usepackage{xltabular} % tables that break across pages
 \usepackage[table]{xcolor}
 \usepackage{wrapfig} % Für von Schrift umflossene Bilder und Tabellen
 \usepackage{multirow}
@@ -21,6 +22,11 @@
 % Verlinkungen
 \usepackage[hidelinks, colorlinks=true, urlcolor=blue, linkcolor=black, citecolor=black]{hyperref}
 \usepackage{url}
+\addto\extrasenglish{%
+    \def\sectionautorefname{Chapter}%
+    \def\subsectionautorefname{Section}%
+    \def\subsubsectionautorefname{Section}%
+}
 
 % Sonstiges
 \usepackage{authoraftertitle}
@@ -52,6 +58,7 @@
 \setmainfont{CMU Sans Serif}
 \renewcommand{\baselinestretch}{1.4} % Font-Spacing
 \setlength{\parindent}{0pt} % Kein Indent am Anfang von Paragraphen
+\setlength{\emergencystretch}{1.5em} % avoid overfull lines with long typewriter names
 \usepackage[autostyle]{csquotes} % Anführungszeichen mit \enquote{text}
 
 % Metadaten
@@ -63,6 +70,11 @@
 \usepackage{acro} % Abkürzungen
 % Hilfe: https://www.namsu.de/Extra/pakete/Acro.html#:~:text=Abk%C3%BCrzungen%20und%20Akronyme%20aufrufen
 % \DeclareAcronym{PDF}{short = PDF, long = Portable Document Format, long-plural = s}
+\input{acronyms.tex}
+
+% Lab roles
+\usepackage{xspace}
+\input{roles.tex}
 
 % ######################################################################
 
@@ -175,6 +187,9 @@
 \newpage
 
 \input{5_discussion.tex}
+\newpage
+
+\input{6_conclusion.tex}
 \newpage
 
 % ######################################################################

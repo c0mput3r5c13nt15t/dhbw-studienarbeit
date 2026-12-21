@@ -1,5 +1,343 @@
-@misc {needed,
+% ======================================================================
+% Bibliography. Entries marked "verify" need a check of volume/pages/venue
+% against the publisher page before submission.
+% ======================================================================
+
+% ---------------------------------------------------------------- Self-hosting
+
+@inproceedings{groeber2023cloud,
+  author    = {Gröber, Lea and Mrowczynski, Rafael and Vijay, Nimisha and Muller, Daphne A. and Dabrowski, Adrian and Krombholz, Katharina},
+  title     = {To Cloud or not to Cloud: A Qualitative Study on Self-Hosters' Motivation, Operation, and Security Mindset},
+  booktitle = {32nd USENIX Security Symposium (USENIX Security 23)},
+  publisher = {USENIX Association},
+  year      = {2023},
+  url       = {https://www.usenix.org/system/files/usenixsecurity23-grober.pdf},
+  note      = {verify author list}
+}
+
+@inproceedings{groeber2024privateclouds,
+  author    = {Gröber, Lea and Lenau, Simon and Weber, Rudolf and Krombholz, Katharina},
+  title     = {Towards Privacy and Security in Private Clouds: A Representative Survey on the Prevalence of Private Hosting and Administrator Characteristics},
+  booktitle = {33rd USENIX Security Symposium (USENIX Security 24)},
+  publisher = {USENIX Association},
+  year      = {2024},
+  url       = {https://www.usenix.org/system/files/usenixsecurity24-grober-private-clouds.pdf},
+  note      = {verify author list}
+}
+
+% ---------------------------------------------------------------- Connectivity
+
+@inproceedings{richter2016cgn,
+  author    = {Richter, Philipp and Wohlfart, Florian and Vallina-Rodriguez, Narseo and Allman, Mark and Bush, Randy and Feldmann, Anja and Kreibich, Christian and Weaver, Nicholas and Paxson, Vern},
+  title     = {A Multi-perspective Analysis of Carrier-Grade {NAT} Deployment},
+  booktitle = {Proceedings of the 2016 Internet Measurement Conference (IMC '16)},
+  publisher = {ACM},
+  year      = {2016},
+  pages     = {215--229},
+  doi       = {10.1145/2987443.2987474}
+}
+
+@misc{rye2025firewalls,
+  author       = {Rye, Erik and Levin, Dave and Beverly, Robert},
+  title        = {Where Have All the Firewalls Gone? Security Consequences of Residential {IPv6} Transition},
+  year         = {2025},
+  eprint       = {2509.04792},
+  eprinttype   = {arXiv},
+  howpublished = {arXiv preprint},
+  note         = {Preprint; check for a peer-reviewed version before submission}
+}
+
+@misc{giotsas2025cgn,
+  author       = {Giotsas, Vasilis and Fayed, Marwan},
+  title        = {One {IP} address, many users: detecting {CGNAT} to reduce collateral effects},
+  year         = {2025},
+  month        = oct,
+  howpublished = {The Cloudflare Blog},
+  url          = {https://blog.cloudflare.com/detecting-cgn-to-reduce-collateral-damage/},
+  urldate      = {2026-12-20}
+}
+
+@misc{michaelson2026google,
+  author       = {Michaelson, George},
+  title        = {Google hits 50\% {IPv6}},
+  year         = {2026},
+  month        = apr,
+  howpublished = {APNIC Blog},
+  url          = {https://blog.apnic.net/2026/04/28/google-hits-50-ipv6},
+  urldate      = {2026-12-20}
+}
+
+@inproceedings{ford2005p2p,
+  author    = {Ford, Bryan and Srisuresh, Pyda and Kegel, Dan},
+  title     = {Peer-to-Peer Communication Across Network Address Translators},
+  booktitle = {Proceedings of the USENIX Annual Technical Conference (ATC '05)},
+  publisher = {USENIX Association},
+  year      = {2005},
+  pages     = {179--192}
+}
+
+@inproceedings{trautwein2026dcutr,
+  author    = {Trautwein, Dennis and Ihle, Cornelius and Schubotz, Moritz and Breitinger, Corinna and Gipp, Bela},
+  title     = {Large-Scale Measurement of {NAT} Traversal for the Decentralized Web: A Case Study of {DCUtR} in {IPFS}},
+  booktitle = {Proceedings of the 2026 ACM Internet Measurement Conference (IMC '26)},
+  publisher = {ACM},
+  year      = {2026},
+  doi       = {10.1145/3777912.3809138},
+  note      = {verify venue and pages; also arXiv:2604.12484}
+}
+
+% ---------------------------------------------------------------- VPN and performance
+
+@article{kjorveziroski2024meshvpn,
+  author  = {Kjorveziroski, Vojdan and Bernad, Cristina and Gilly, Katja and Filiposka, Sonja},
+  title   = {Full-mesh {VPN} performance evaluation for a secure edge-cloud continuum},
+  journal = {Software: Practice and Experience},
+  year    = {2024},
+  doi     = {10.1002/spe.3329},
+  note    = {verify author list, volume and pages}
+}
+
+@inproceedings{donenfeld2017wireguard,
+  author    = {Donenfeld, Jason A.},
+  title     = {{WireGuard}: Next Generation Kernel Network Tunnel},
+  booktitle = {Network and Distributed System Security Symposium (NDSS)},
+  publisher = {Internet Society},
+  year      = {2017},
+  doi       = {10.14722/ndss.2017.23160}
+}
+
+@techreport{dekker2020vpn,
+  author      = {Dekker, Erik and Spaans, Pim},
+  title       = {Performance comparison of {VPN} implementations {WireGuard}, {strongSwan}, and {OpenVPN} in a 1 {Gbit/s} environment},
+  institution = {University of Amsterdam, Security and Network Engineering (OS3)},
+  type        = {Research project report},
+  year        = {2020},
+  url         = {https://rp.os3.nl/2019-2020/p71/report.pdf},
+  note        = {Not peer reviewed; verify exact title}
+}
+
+@inproceedings{mackey2020wireguard,
+  author    = {Mackey, Steven and Mihov, Ivan and Nosenko, Alex and Vega, Francisco and Cheng, Yuan},
+  title     = {A Performance Comparison of {WireGuard} and {OpenVPN}},
+  booktitle = {Proceedings of the Tenth ACM Conference on Data and Application Security and Privacy (CODASPY '20)},
+  publisher = {ACM},
+  year      = {2020},
+  pages     = {162--164},
+  doi       = {10.1145/3374664.3379532},
+  note      = {verify author list}
+}
+
+% ---------------------------------------------------------------- Gateway security
+
+@inproceedings{vissers2015cloudpiercer,
+  author    = {Vissers, Thomas and Van Goethem, Tom and Joosen, Wouter and Nikiforakis, Nick},
+  title     = {Maneuvering Around Clouds: Bypassing Cloud-based Security Providers},
+  booktitle = {Proceedings of the 22nd ACM SIGSAC Conference on Computer and Communications Security (CCS '15)},
+  publisher = {ACM},
+  year      = {2015},
+  pages     = {1530--1541},
+  doi       = {10.1145/2810103.2813633}
+}
+
+@inproceedings{pletinckx2025proxy,
+  author    = {Pletinckx, Stijn and Kruegel, Christopher and Vigna, Giovanni},
+  title     = {Mind the Gap: The Security Implications of the {PROXY} Protocol},
+  booktitle = {Network and Distributed System Security Symposium (NDSS)},
+  publisher = {Internet Society},
+  year      = {2025},
+  url       = {https://www.ndss-symposium.org/wp-content/uploads/2025-2247-paper.pdf},
+  note      = {verify exact title}
+}
+
+@inproceedings{deng2025firewalls,
+  author    = {Deng, Qing and Pu, Juefei and Tan, Zhaowei and Qian, Zhiyun and Krishnamurthy, Srikanth V.},
+  title     = {Beyond the Horizon: Uncovering Hosts and Services Behind Misconfigured Firewalls},
+  booktitle = {IEEE Symposium on Security and Privacy (SP)},
+  publisher = {IEEE},
+  year      = {2025},
+  url       = {https://www.cs.ucr.edu/~zhiyunq/pub/oakland25_firewall_misconfig.pdf},
+  note      = {verify venue}
+}
+
+@article{manadhata2011attacksurface,
+  author  = {Manadhata, Pratyusa K. and Wing, Jeannette M.},
+  title   = {An Attack Surface Metric},
+  journal = {IEEE Transactions on Software Engineering},
+  year    = {2011},
+  volume  = {37},
+  number  = {3},
+  pages   = {371--386},
+  doi     = {10.1109/TSE.2010.60}
+}
+
+% ---------------------------------------------------------------- Standards
+
+@techreport{rfc1242,
+  author = {Bradner, Scott},
+  title = {Benchmarking Terminology for Network Interconnection Devices},
+  type = {RFC}, number = {1242}, institution = {IETF}, year = {1991},
+  doi = {10.17487/RFC1242}
+}
+@techreport{rfc2136,
+  author = {Vixie, Paul and Thomson, Susan and Rekhter, Yakov and Bound, Jim},
+  title = {Dynamic Updates in the Domain Name System ({DNS UPDATE})},
+  type = {RFC}, number = {2136}, institution = {IETF}, year = {1997},
+  doi = {10.17487/RFC2136}
+}
+@techreport{rfc2544,
+  author = {Bradner, Scott and McQuaid, Jim},
+  title = {Benchmarking Methodology for Network Interconnect Devices},
+  type = {RFC}, number = {2544}, institution = {IETF}, year = {1999},
+  doi = {10.17487/RFC2544}
+}
+@techreport{rfc2647,
+  author = {Newman, David},
+  title = {Benchmarking Terminology for Firewall Performance},
+  type = {RFC}, number = {2647}, institution = {IETF}, year = {1999},
+  doi = {10.17487/RFC2647}
+}
+@techreport{rfc2681,
+  author = {Almes, Guy and Kalidindi, Sunil and Zekauskas, Matthew},
+  title = {A Round-trip Delay Metric for {IPPM}},
+  type = {RFC}, number = {2681}, institution = {IETF}, year = {1999},
+  doi = {10.17487/RFC2681}
+}
+@techreport{rfc4787,
+  author = {Audet, François and Jennings, Cullen},
+  title = {Network Address Translation ({NAT}) Behavioral Requirements for Unicast {UDP}},
+  type = {RFC}, number = {4787}, institution = {IETF}, year = {2007},
+  doi = {10.17487/RFC4787}
+}
+@techreport{rfc5136,
+  author = {Chimento, Phil and Ishac, Joseph},
+  title = {Defining Network Capacity},
+  type = {RFC}, number = {5136}, institution = {IETF}, year = {2008},
+  doi = {10.17487/RFC5136}
+}
+@techreport{rfc5382,
+  author = {Guha, Saikat and Biswas, Kaushik and Ford, Bryan and Sivakumar, Senthil and Srisuresh, Pyda},
+  title = {{NAT} Behavioral Requirements for {TCP}},
+  type = {RFC}, number = {5382}, institution = {IETF}, year = {2008},
+  doi = {10.17487/RFC5382}
+}
+@techreport{rfc5481,
+  author = {Morton, Al and Claise, Benoit},
+  title = {Packet Delay Variation Applicability Statement},
+  type = {RFC}, number = {5481}, institution = {IETF}, year = {2009},
+  doi = {10.17487/RFC5481}
+}
+@techreport{rfc6333,
+  author = {Durand, Alain and Droms, Ralph and Woodyatt, James and Lee, Yiu},
+  title = {Dual-Stack Lite Broadband Deployments Following {IPv4} Exhaustion},
+  type = {RFC}, number = {6333}, institution = {IETF}, year = {2011},
+  doi = {10.17487/RFC6333}
+}
+@techreport{rfc6349,
+  author = {Constantine, Barry and Forget, Gilles and Geib, Ruediger and Schrage, Reinhard},
+  title = {Framework for {TCP} Throughput Testing},
+  type = {RFC}, number = {6349}, institution = {IETF}, year = {2011},
+  doi = {10.17487/RFC6349}
+}
+@techreport{rfc6598,
+  author = {Weil, Jason and Kuarsingh, Victor and Donley, Chris and Liljenstolpe, Christopher and Azinger, Marla},
+  title = {{IANA}-Reserved {IPv4} Prefix for Shared Address Space},
+  type = {RFC}, number = {6598}, institution = {IETF}, year = {2012},
+  doi = {10.17487/RFC6598}
+}
+@techreport{rfc6888,
+  author = {Perreault, Simon and Yamagata, Ikuhei and Miyakawa, Shin and Nakagawa, Akira and Ashida, Hiroyuki},
+  title = {Common Requirements for Carrier-Grade {NATs} ({CGNs})},
+  type = {RFC}, number = {6888}, institution = {IETF}, year = {2013},
+  doi = {10.17487/RFC6888}
+}
+@techreport{rfc7021,
+  author = {Donley, Chris and Howard, Lee and Kuarsingh, Victor and Berg, John and Doshi, Jinesh},
+  title = {Assessing the Impact of Carrier-Grade {NAT} on Network Applications},
+  type = {RFC}, number = {7021}, institution = {IETF}, year = {2013},
+  doi = {10.17487/RFC7021}
+}
+@techreport{rfc7680,
+  author = {Almes, Guy and Kalidindi, Sunil and Zekauskas, Matthew and Morton, Al},
+  title = {A One-Way Loss Metric for {IP} Performance Metrics ({IPPM})},
+  type = {RFC}, number = {7680}, institution = {IETF}, year = {2016},
+  doi = {10.17487/RFC7680}
+}
+@techreport{rfc8445,
+  author = {Keranen, Ari and Holmberg, Christer and Rosenberg, Jonathan},
+  title = {Interactive Connectivity Establishment ({ICE}): A Protocol for Network Address Translator ({NAT}) Traversal},
+  type = {RFC}, number = {8445}, institution = {IETF}, year = {2018},
+  doi = {10.17487/RFC8445}
+}
+@techreport{rfc8489,
+  author = {Petit-Huguenin, Marc and Salgueiro, Gonzalo and Rosenberg, Jonathan and Wing, Dan and Mahy, Rohan and Matthews, Philip},
+  title = {Session Traversal Utilities for {NAT} ({STUN})},
+  type = {RFC}, number = {8489}, institution = {IETF}, year = {2020},
+  doi = {10.17487/RFC8489}
+}
+@techreport{rfc8656,
+  author = {Reddy, Tirumaleswar and Johnston, Alan and Matthews, Philip and Rosenberg, Jonathan},
+  title = {Traversal Using Relays around {NAT} ({TURN}): Relay Extensions to Session Traversal Utilities for {NAT} ({STUN})},
+  type = {RFC}, number = {8656}, institution = {IETF}, year = {2020},
+  doi = {10.17487/RFC8656}
+}
+@techreport{rfc9849,
+  author = {Rescorla, Eric and Oku, Kazuho and Sullivan, Nick and Wood, Christopher A.},
+  title = {{TLS} Encrypted Client Hello},
+  type = {RFC}, number = {9849}, institution = {IETF}, year = {2026},
+  doi = {10.17487/RFC9849}
+}
+@misc{auth0sni2025,
+  author       = {{Auth0}},
+  title        = {End-of-Life Rollout for Mandatory Use of {SNI} for {HTTPS} Requests},
+  year         = {2025},
+  howpublished = {Auth0 Support Center},
+  url          = {https://support.auth0.com/center/s/article/End-of-Life-Rollout-for-Mandatory-Use-of-SNI-for-HTTPS-Requests},
+  urldate      = {2026-12-21}
+}
+@techreport{fips203,
+  author      = {{National Institute of Standards and Technology}},
+  title       = {Module-Lattice-Based Key-Encapsulation Mechanism Standard},
+  type        = {Federal Information Processing Standards Publication},
+  number      = {FIPS 203},
+  institution = {NIST},
+  year        = {2024},
+  doi         = {10.6028/NIST.FIPS.203}
+}
+
+% ---------------------------------------------------------------- Software
+
+@misc{openssh10,
+  author       = {{OpenSSH Project}},
+  title        = {{OpenSSH} 10.0 Release Notes},
+  year         = {2025},
+  month        = apr,
+  url          = {https://www.openssh.com/txt/release-10.0},
+  urldate      = {2026-12-20}
+}
+@misc{scorecard,
+  author       = {{Open Source Security Foundation}},
+  title        = {{OpenSSF} Scorecard},
+  url          = {https://scorecard.dev},
+  urldate      = {2026-12-20}
+}
+
+@misc{netflixspeeds,
+  author       = {{Netflix}},
+  title        = {Netflix-recommended internet speeds},
+  howpublished = {Netflix Help Center},
+  url          = {https://help.netflix.com/en/node/306},
+  urldate      = {2026-12-21}
+}
+@misc{cloudflarevideo,
+  author       = {{Cloudflare}},
+  title        = {Delivering videos with {Cloudflare}},
+  howpublished = {Cloudflare Docs},
+  url          = {https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/},
+  urldate      = {2026-12-21}
+}
+
+@misc{needed,
   author = {Author},
-  title = {Citation Needed},
-  date  = {2027},
+  title  = {Citation Needed},
+  date   = {2027},
 }

@@ -1,33 +1,334 @@
 \section{State of the art}
+\label{sec:sota}
 
-\subsection{Previous work}
+% Page budget (of ~70 pages main text): about 15 pages.
 
-\begin{itemize}
-    \item have not yet found a lot (but also not looked too extensively)
-    \item mostly blogs, little papers -> not scientific
-\end{itemize}
+This chapter first introduces the technical foundations needed to reason about exposing a service from a home network (\autoref{sec:foundations}).
+On this basis, \autoref{sec:patterns} defines four general solution patterns and the terminology used in the rest of the work.
+\autoref{sec:solutions} surveys concrete implementations of these patterns, and \autoref{sec:related} reviews related scientific work.
+\autoref{sec:gap} concludes with the research gap that this work addresses.
 
+\subsection{Technical foundations}
+\label{sec:foundations}
+
+\subsubsection{Address translation in home networks}
+\label{sec:nat}
+
+A typical home network consists of a single router, the \ac{CPE}, that connects a private network to the \ac{ISP}.
+In IPv4, the router receives one public address from the \ac{ISP} and numbers the home network from a private range.
+Outgoing connections are rewritten by \ac{NAPT}, commonly called \ac{NAT}: the router replaces the private source address and port with its own public address and a free port, and stores this \emph{mapping} so that replies can be translated back.
+
+How a \ac{NAT} creates and filters mappings determines which communication patterns work through it.
+RFC~4787 and RFC~5382 define the behavioural requirements for UDP and TCP~\cite{rfc4787,rfc5382}.
+Two properties matter for this work.
+The \emph{mapping behaviour} states whether a host keeps the same external address and port for all destinations (endpoint-independent mapping) or receives a new mapping per destination (address- or address-and-port-dependent mapping).
+The \emph{filtering behaviour} states which external hosts may send packets back through an existing mapping.
+Endpoint-independent mapping is required for most peer-to-peer techniques (\autoref{sec:traversal}).
+
+A \ac{NAT} drops unsolicited inbound packets because no mapping exists for them.
+This side effect is often described as the de facto firewall of IPv4 home networks~\cite{rye2025firewalls}.
+To accept inbound connections, the owner must create a static mapping manually: a \emph{port forwarding} rule, technically a destination \ac{NAT} rule, maps a public port of the router to a host and port in the home network.
+Consumer routers expose this feature in their web interface.
+
+A related property is \emph{hairpinning}: a host inside the home network connects to the router's public address and the router forwards the connection back into the home network~\cite{rfc4787}.
+Without hairpinning, or without \emph{split-horizon} \ac{DNS} that returns the local address to local clients, devices at home cannot use the same name as external clients, or their traffic leaves the home network unnecessarily.
+
+\subsubsection{Carrier-grade NAT and DS-Lite}
+\label{sec:cgn}
+
+The exhaustion of the IPv4 address space has led many \acp{ISP} to deploy a second layer of address translation inside their own network.
+With \ac{CGN}, also called NAT444, the subscriber's router receives an address from the shared address space \texttt{100.64.0.0/10}~\cite{rfc6598} and the \ac{ISP} translates it once more to a public address that is shared by many subscribers~\cite{rfc6888}.
+\ac{DS-Lite} follows the same idea for networks that are otherwise IPv6-only: the router tunnels IPv4 packets over IPv6 to a \ac{CGN} in the \ac{ISP} network, so that the subscriber has native IPv6 but no own public IPv4 address~\cite{rfc6333}.
+\ac{DS-Lite} is widely used by German cable providers. % TODO: find a citable source for DS-Lite prevalence in Germany (e.g. BNetzA or ISP docs).
+
+For the purpose of this work, the decisive effect of both techniques is the loss of \emph{inbound reachability} over IPv4: the subscriber cannot configure a port forwarding on the \ac{ISP}'s \ac{CGN}, so no host on the Internet can open a connection to the home network~\cite{rfc7021}.
+\ac{CGN} also affects outbound connections, because operators limit the number of simultaneous sessions or ports per subscriber, which can break applications that open many connections~\cite{richter2016cgn,rfc7021}.
+
+Richter et al.\ presented the first large-scale measurement of \ac{CGN} deployment~\cite{richter2016cgn}.
+Combining BitTorrent \ac{DHT} data, Netalyzr sessions and a survey of 75 operators, they detected \ac{CGN} in 17--18\,\% of non-cellular and more than 90\,\% of cellular eyeball networks.
+Almost 40\,\% of the surveyed operators deployed \ac{CGN} and a further 12\,\% considered it.
+More recent industry data confirms that \ac{CGN} is widespread, in particular in Africa and Asia, and that addresses behind \ac{CGN} are treated differently by online services, for example by being rate-limited about three times as often~\cite{giotsas2025cgn}.
+
+A further obstacle, independent of the \ac{ISP}, is a firewall operated by a third party between the home network and the Internet.
+Student dormitories and some shared housing networks restrict outbound traffic, in the strictest case to web traffic on TCP ports 80 and 443.
+No systematic measurement of such networks was found; the work therefore treats this case as a plausible worst case rather than a measured distribution (\autoref{sec:scenarios}).
+
+\subsubsection{IPv6 in home networks}
+\label{sec:ipv6}
+
+IPv6 removes the scarcity that motivates \ac{NAT}: a home network typically receives a /56 or /48 prefix, and every device receives globally routable addresses.
+IPv6 adoption has grown steadily; in April 2026, more than half of the users reaching Google did so over IPv6 for the first time~\cite{michaelson2026google}.
+In principle, IPv6 restores end-to-end reachability and makes a service at home reachable without any address translation.
+The router then only needs to open a \emph{firewall pinhole} for the service, which is the IPv6 equivalent of a port forwarding.
+
+The loss of \ac{NAT} also removes its protective side effect.
+Rye, Levin and Beverly scanned 2.5 million residential IPv6 /48 prefixes and found 14 million reachable devices inside home networks, 2.2 million of which answered at least one service probe~\cite{rye2025firewalls}.
+They attribute this to \ac{CPE} routers without a stateful IPv6 firewall and conclude that \ac{NAT} had acted as the home firewall in IPv4.
+For this work, two consequences follow.
+First, direct IPv6 exposure is a valid option only together with a correctly configured firewall on the router.
+Second, IPv6 is reachable only from clients that have IPv6 themselves, so a service exposed over IPv6 only is not universally reachable.
+This work therefore treats direct IPv6 exposure as a variant of port forwarding (\autoref{sec:patterns}) and evaluates it in a dual-stack scenario (\autoref{sec:scenarios}).
+
+\subsubsection{Naming and dynamic DNS}
+\label{sec:dns}
+
+Clients reach services by name, so every exposure approach must make a \ac{DNS} name resolve to an address at which the service is reachable.
+Most residential \acp{ISP} assign dynamic addresses that change after a reconnect or on a schedule.
+\ac{DynDNS} solves this by updating the \ac{DNS} record whenever the address changes, either through the standardised \ac{DNS} UPDATE mechanism~\cite{rfc2136} or, more commonly, through a provider-specific HTTP \ac{API} that the router or a small client such as \texttt{ddclient} calls.
+\ac{DynDNS} does not help behind \ac{CGN}: the address it would publish belongs to the \ac{ISP}'s translator, not to the subscriber.
+
+Approaches that place the ingress on a publicly reachable server elsewhere avoid the problem, because their \ac{DNS} record points to a static address.
+Mesh \acp{VPN} use their own naming system inside the overlay network, such as MagicDNS in Tailscale.
+
+\subsubsection{TLS, reverse proxies and the trust boundary}
+\label{sec:proxy}
+
+Most services of interest are web applications, which today use \ac{HTTP} over \ac{TLS} or over QUIC.
+A \emph{reverse proxy} accepts client connections on behalf of one or more backend servers and opens its own connection to the backend.
+It may work at layer~7, where it terminates \ac{TLS}, parses \ac{HTTP} and routes by host name, or at layer~4, where it forwards a TCP or UDP stream without inspecting it.
+A layer-4 proxy can still route by host name if it reads the \ac{SNI} field of the unencrypted \ac{TLS} ClientHello and passes the encrypted stream through unchanged (\ac{SNI} passthrough).
+
+Routing by \ac{SNI} depends on the client sending the host name in clear text, and two developments affect this.
+First, some clients omit the \ac{SNI} extension, for example old \ac{TLS} libraries or clients that connect to an IP address instead of a name.
+Such clients cannot be routed by name, so an entry point that serves several services must fall back to a dedicated port or address per service.
+Large providers have recently made \ac{SNI} mandatory and reject connections without it, which indicates that these clients have become rare~\cite{auth0sni2025}.
+Second, \ac{ECH} encrypts the inner ClientHello, including the real \ac{SNI}, and leaves only a public outer name visible to intermediaries~\cite{rfc9849}.
+A proxy that routes by \ac{SNI} then sees only the outer name.
+\ac{ECH} is activated by the domain owner, who publishes its configuration in \ac{DNS}, so a self-hoster keeps control over whether it is used.
+RFC~9849 also defines a \emph{split mode}, in which a client-facing server decrypts only the outer layer and forwards the connection to the backend that terminates the inner \ac{TLS} session; this corresponds to the entry point and local gateway of pattern c (\autoref{sec:patterns}).
+
+The host where \ac{TLS} terminates is the \emph{trust boundary} of the connection: every party that terminates \ac{TLS} can read and modify the traffic.
+If a reverse proxy on a third-party server terminates \ac{TLS}, the operator of that server can read user data, including passwords and session cookies.
+End-to-end encryption between the client and the server at home is only preserved if \ac{TLS} terminates at home.
+
+A second consequence of proxying is the loss of the client's address.
+The backend sees the proxy as the source of every connection, which breaks logging, rate limiting and tools such as fail2ban that block abusive addresses.
+For \ac{HTTP}, proxies add the original address in the \texttt{X-Forwarded-For} or \texttt{Forwarded} header.
+For other protocols, the PROXY protocol prepends the original addresses to the stream at layer~4.
+Pletinckx, Kruegel and Vigna showed that this mechanism is easy to misconfigure: they found 170{,}000 hosts that accept PROXY headers from any source, over 10{,}000 of which allow an access-control bypass~\cite{pletinckx2025proxy}.
+
+\subsubsection{Tunnels and virtual private networks}
+\label{sec:vpn}
+
+A tunnel encapsulates packets of one connection inside packets of another.
+A \ac{VPN} combines a tunnel with authentication and encryption, so that two hosts or networks can communicate as if they were directly connected.
+WireGuard has become the dominant \ac{VPN} protocol for the implementations considered in this work~\cite{donenfeld2017wireguard}.
+Its design uses a fixed set of modern primitives (a Noise-based handshake with Curve25519, ChaCha20-Poly1305 and BLAKE2s), consists of roughly 4{,}000 lines of kernel code, and does not respond to unauthenticated packets, which makes a WireGuard endpoint invisible to port scans.
+WireGuard adds 60 bytes of overhead per packet over IPv4 (80 bytes over IPv6), which reduces the usable \ac{MTU} and therefore goodput.
+
+Many mesh \acp{VPN} do not use the WireGuard kernel module but a userspace implementation such as \texttt{wireguard-go}, which allows them to integrate their own NAT traversal and relaying.
+Dekker and Spaans measured that the userspace implementation behaves differently from the kernel one, with considerably higher CPU usage at the same throughput~\cite{dekker2020vpn}.
+Performance comparisons of \ac{VPN} protocols therefore have to state the implementation, not only the protocol.
+
+\subsubsection{NAT traversal and relays}
+\label{sec:traversal}
+
+When both peers sit behind \ac{NAT}, neither can accept an inbound connection.
+\emph{Hole punching} solves this for many \ac{NAT} types: both peers learn their external address and port from a public server and send packets to each other at the same time, so that each \ac{NAT} creates a mapping that admits the other's packets~\cite{ford2005p2p}.
+The \ac{IETF} standardised the building blocks as \ac{STUN} for address discovery, \ac{ICE} for the selection of a working candidate pair and \ac{TURN} for relaying when no direct path can be found~\cite{rfc8489,rfc8445,rfc8656}.
+
+Hole punching does not always succeed.
+In the original study by Ford, Srisuresh and Kegel, about 82\,\% of the tested \acp{NAT} supported UDP hole punching and 64\,\% supported TCP hole punching~\cite{ford2005p2p}.
+In a recent large-scale measurement of 4.4 million traversal attempts in the IPFS network, Trautwein et al.\ found a success rate of about 70\,\%, with no difference between TCP and QUIC and 97.6\,\% of successes on the first attempt~\cite{trautwein2026dcutr}.
+Address-and-port-dependent mapping, as it is common in \acp{CGN}, is a typical cause of failure.
+
+For the remaining cases, mesh \acp{VPN} fall back to a \emph{relay}, a publicly reachable server that forwards the encrypted traffic between the peers.
+Tailscale calls its relays \ac{DERP} servers and tunnels them over HTTPS so that they also work through restrictive firewalls.
+A relayed path is a different data plane with different performance and a different dependency on infrastructure.
+Measurements of mesh \acp{VPN} must therefore always report whether the connection was direct or relayed~\cite{kjorveziroski2024meshvpn,trautwein2026dcutr}.
+
+\subsubsection{Post-quantum key exchange}
+\label{sec:pq}
+
+A sufficiently large quantum computer could break the elliptic-curve key exchanges used by \ac{TLS}, SSH and WireGuard.
+Encrypted traffic recorded today could then be decrypted later (\enquote{harvest now, decrypt later}).
+NIST has standardised ML-KEM as a post-quantum key encapsulation mechanism~\cite{fips203}, and current protocols combine it with a classical key exchange in a hybrid scheme, so that the connection stays secure as long as either of the two remains unbroken.
+OpenSSH uses the hybrid \texttt{mlkem768x25519-sha256} by default since version~10.0~\cite{openssh10}, and major browsers and \ac{CDN} operators negotiate the hybrid \texttt{X25519MLKEM768} group for \ac{TLS}~1.3.
+WireGuard has no post-quantum key exchange; its optional pre-shared key can be mixed into the handshake as a symmetric safeguard, which protects against a future quantum attacker only if the key is distributed out of band~\cite{donenfeld2017wireguard}.
+Because an exposure path often consists of several encrypted hops, the post-quantum protection of a path is only as strong as its weakest hop (\autoref{sec:metrics}).
 
 \subsection{General solution patterns}
+\label{sec:patterns}
 
-\begin{itemize}
-    \item 4 basic ways of exposing services:
-          \begin{enumerate}[label=\alph*)]
-              \item local gateway accessible from internet (port-forwarding) -> possible even
-                    without static IP address through DynDNS
-              \item public gateway
-              \item public entry point, local gateway
-              \item (peer-to-peer / mesh) VPN
-          \end{enumerate}
-\end{itemize}
+The products found in practice differ widely in their features and marketing, but they follow a small number of architectures.
+This work groups them into four \emph{solution patterns}, shown in \autoref{fig:patterns}.
+A pattern describes where traffic from an external client enters, which party terminates the encryption and in which direction the connections between the components are established.
+A concrete product together with its configuration is called an \emph{implementation}; it implements one pattern.
+The distinction allows statements about patterns that hold independently of a particular product.
 
-\begin{figure}[h]
+\begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.8\linewidth]{exposing-options.drawio.png}
-    \caption{General exposing patterns}
+    \includegraphics[width=0.85\linewidth]{exposing-options.drawio.png}
+    \caption[General solution patterns a to d]{The four general solution patterns. Arrows show the direction in which connections are established; the lock marks the point where the client's encryption terminates (red: \ac{TLS} terminated, blue: encrypted traffic forwarded unchanged).}
+    \label{fig:patterns}
+    % TODO (Paul): check that the lock colours in the drawio figure match this caption.
 \end{figure}
 
+\paragraph{Pattern a: port forwarding.}
+The home router forwards a public port to a host in the home network.
+Optionally, a local gateway such as a reverse proxy terminates \ac{TLS} and distributes requests to several applications.
+If the router's public address is dynamic, \ac{DynDNS} keeps the name up to date.
+The pattern requires inbound reachability of the router and therefore fails behind \ac{CGN} and \ac{DS-Lite} for IPv4.
+Direct exposure over IPv6 is treated as a variant of this pattern: the architecture is the same, only the port forwarding becomes a firewall pinhole and no address translation takes place (\autoref{sec:ipv6}).
+Pattern a needs no third party apart from a \ac{DNS} provider, and traffic between local clients and the server can stay inside the home network.
+Its main disadvantage is that the home network itself becomes the ingress: every scan and every attack reaches the home router and the forwarded host directly~\cite{deng2025firewalls}.
 
-\subsection{Overview available technology / software}
+\paragraph{Pattern b: public gateway.}
+A publicly reachable gateway outside the home network accepts all client connections and terminates \ac{TLS}.
+A component at home opens an outbound connection to the gateway, and the gateway forwards requests through this connection.
+Because the connection is outbound, the pattern works behind \ac{CGN} and most firewalls.
+The gateway can be a commercial service, such as Cloudflare Tunnel, or a self-operated server.
+In both cases, the gateway operator can read all traffic, and the server at home sees the gateway rather than the client as the source of every request unless the client address is forwarded (\autoref{sec:proxy}).
 
-Possible technologies.
+\paragraph{Pattern c: public entry point with a local gateway.}
+As in pattern b, a public server accepts connections and the home network connects to it outbound.
+The public server, called the entry point here, does not terminate \ac{TLS}; it forwards the encrypted stream, for example by \ac{SNI} passthrough, through a tunnel to a local gateway that terminates \ac{TLS} at home.
+This keeps the trust boundary inside the home network, at the cost of operating two components.
+A frequent realisation is a rented \ac{VPS} with a layer-4 proxy and a WireGuard tunnel to the home server.
+Pattern c and pattern b both hide the address of the home network, which removes the origin exposure that affects a proxy in front of a forwarded port~\cite{vissers2015cloudpiercer}.
+
+\paragraph{Pattern d: (mesh) VPN.}
+The client becomes a member of a private network that also contains the server at home.
+A coordination server distributes keys and addresses (control plane), while user traffic flows directly between the peers whenever hole punching succeeds and through a relay otherwise (data plane, \autoref{sec:traversal}).
+Without valid keys, nothing is reachable at all, which makes the pattern the most restrictive one: services are invisible to the Internet.
+For the same reason, every client needs \ac{VPN} software and an account in the network, which is acceptable for the owner's own devices but not for an external user who only wants to open a shared link.
+Classic hub-and-spoke \acp{VPN} with a central server fit the same pattern; they correspond to a mesh \ac{VPN} that always uses the relay.
+
+\autoref{tab:pattern-properties} summarises the structural properties that follow from the definitions.
+They are hypotheses derived from the architecture; \autoref{sec:methodology} describes how they are tested.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Structural properties of the solution patterns, derived from their architecture}
+    \label{tab:pattern-properties}
+    \small
+    \begin{tabularx}{\textwidth}{X c c c c}
+        \toprule
+        \rowcolor{white}\textbf{Property}                              & \textbf{a}       & \textbf{b} & \textbf{c} & \textbf{d}            \\
+        \midrule
+        Needs inbound reachability of the home router  & yes              & no         & no         & no\textsuperscript{1} \\
+        Needs a publicly reachable third-party host    & no               & yes        & yes        & yes\textsuperscript{2} \\
+        \ac{TLS} terminates in the home network        & yes              & no         & yes        & yes                   \\
+        Clientless access possible                     & yes              & yes        & yes        & no                    \\
+        Services visible to unauthenticated clients    & yes              & yes        & yes        & no                    \\
+        Home address visible to clients                & yes              & no         & no         & to peers only         \\
+        Local traffic can stay in the home network     & yes\textsuperscript{3} & no\textsuperscript{3} & no\textsuperscript{3} & yes \\
+        \bottomrule
+    \end{tabularx}
+
+    \raggedright\footnotesize
+    \textsuperscript{1} Only for the relay fallback; direct connections use hole punching.
+    \textsuperscript{2} Coordination server and relay; both can be self-hosted.
+    \textsuperscript{3} Depends on split-horizon \ac{DNS} or hairpinning; measured as traffic locality (F5).
+\end{table}
+
+The patterns can be combined.
+A common combination uses pattern b or c for services that external users need and pattern d for administrative interfaces that only the owner uses.
+Such combinations are not evaluated as separate patterns; the discussion addresses them in \autoref{sec:discussion}.
+
+\subsection{Available implementations}
+\label{sec:solutions}
+
+The number of products for exposing self-hosted services has grown quickly, and new projects appear regularly.
+\autoref{tab:solutions} lists widely used implementations per pattern.
+The overview is not exhaustive; it shows the range of design choices and serves as the population from which \autoref{sec:selection} draws the implementations under test.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Overview of implementations]{Overview of implementations by pattern (as of December 2026)}
+    \label{tab:solutions}
+    \small
+    \begin{tabularx}{\textwidth}{c l X}
+        \toprule
+        \rowcolor{white}\textbf{Pattern} & \textbf{Implementation}                   & \textbf{Characteristics}                                                                                      \\
+        \midrule
+        a                & Router port forwarding + \ac{DynDNS}  & Built into consumer routers; often combined with a local reverse proxy such as Caddy, nginx or Traefik.      \\
+        a                & IPv6 firewall pinhole                 & Router opens a port for one host's global address; no address translation.                                  \\
+        b                & Cloudflare Tunnel                     & Connector \texttt{cloudflared} at home; ingress, \ac{TLS} and \ac{DNS} at Cloudflare; free tier.            \\
+        b                & ngrok                                 & Commercial tunnel service with a client agent; \ac{TLS} at the provider by default.                         \\
+        b                & Pangolin                              & Self-hosted alternative to Cloudflare Tunnel; WireGuard tunnel from home to a \ac{VPS} with a reverse proxy and authentication; AGPL-3.0. \\
+        c                & \ac{VPS} with layer-4 proxy + WireGuard & e.g.\ HAProxy or nginx \texttt{stream} with \ac{SNI} passthrough; \ac{TLS} at a local reverse proxy.       \\
+        c                & frp, rathole                          & Reverse-tunnel daemons with a server on a \ac{VPS} and a client at home; forward raw TCP/UDP.               \\
+        c                & Tailscale Funnel                      & Tailscale relays encrypted TCP to a node that terminates \ac{TLS}; control plane proprietary.               \\
+        d                & Tailscale                             & WireGuard mesh with proprietary coordination service; open-source clients.                                  \\
+        d                & Headscale                             & Open-source, self-hosted implementation of the Tailscale coordination server.                               \\
+        d                & NetBird                               & WireGuard mesh with self-hostable management, signal and relay servers.                                     \\
+        d                & ZeroTier, Nebula                      & Mesh overlays with own protocols instead of WireGuard.                                                      \\
+        d                & WireGuard (hub-and-spoke)             & Plain WireGuard with a central server, configured manually or via tools such as wg-easy.                    \\
+        \bottomrule
+    \end{tabularx}
+    % TODO: verify licences and feature details against the current docs before submission; products change quickly.
+\end{table}
+
+Two observations from the survey shape the methodology.
+First, products blur the pattern boundaries.
+Pangolin and NetBird, for example, offer both a public reverse proxy and private client access, and Cloudflare offers a \ac{VPN} client in addition to its tunnel.
+The evaluation therefore classifies each \emph{configuration} under test, not each product.
+Second, the implementations differ strongly in how much of their infrastructure can be operated by the user.
+Some are fully self-hostable and open source, others depend on a proprietary control plane even when the client software is open source.
+Tailscale is an example: its clients are open source, but its coordination service is proprietary and operated by the vendor.
+The open-source project Headscale reimplements this coordination server, so that the Tailscale clients can be used with a self-hosted control plane.
+Headscale usually lags behind the commercial service in features, but it covers the essential ones; it is therefore used as the implementation of pattern d in this work (\autoref{sec:selection}).
+For a target audience whose motivation is digital independence, this is a criterion of its own (RQ4).
+
+\subsection{Related work}
+\label{sec:related}
+
+The scientific literature relevant to this work falls into four groups: studies of self-hosters, measurements of home connectivity, performance evaluations of \acp{VPN} and tunnels, and security studies of gateways and proxies.
+
+\paragraph{Self-hosting.}
+Gröber et al.\ studied the security practices of self-hosters in a survey of 994 Nextcloud users and 41 interviews~\cite{groeber2023cloud}.
+They found that security practice is largely unstructured, that participants rely on catch-all measures such as firewalls and backups, and that untargeted bots are the most frequently named threat.
+Internet-facing instances were perceived as the main risk, and some participants never updated their installation after setting it up.
+A follow-up study with a representative US sample estimated that up to 8.4\,\% of adults self-host, mostly websites on home servers~\cite{groeber2024privateclouds}.
+Neither study measures how services are exposed.
+Their findings support two design decisions of this work: security has to be evaluated together with ease of use, and the maintenance effort of an implementation is a security property, because unmaintained software accumulates vulnerabilities.
+
+\paragraph{Home connectivity.}
+The measurements of \ac{CGN} deployment by Richter et al.~\cite{richter2016cgn} and of IPv6 home networks by Rye, Levin and Beverly~\cite{rye2025firewalls} have been discussed in \autoref{sec:cgn} and \autoref{sec:ipv6}.
+They establish the connectivity scenarios that a realistic evaluation has to cover.
+The work on NAT traversal by Ford, Srisuresh and Kegel~\cite{ford2005p2p} and Trautwein et al.~\cite{trautwein2026dcutr} explains why mesh \acp{VPN} work in most but not all networks and motivates the separate evaluation of direct and relayed paths.
+
+\paragraph{VPN and tunnel performance.}
+The work closest to this one is the evaluation of full-mesh \acp{VPN} by Kjorveziroski et al.~\cite{kjorveziroski2024meshvpn}.
+The authors defined essential and optional features for self-hostable mesh \acp{VPN}, screened eleven tools and benchmarked Headscale, NetBird and ZeroTier on six bare-metal nodes.
+They used iperf3 with emulated loss of 1--10\,\% and delay of 50--350\,ms, in direct and in relayed mode, forcing the relay by blocking UDP on a firewall.
+Without impairment, NetBird reached 707\,Mbit/s TCP goodput, ZeroTier 303\,Mbit/s and Headscale 218\,Mbit/s; under 10\,\% loss, relayed UDP throughput collapsed to 8--9\,Mbit/s.
+The study targets an edge-cloud continuum of Kubernetes nodes, not home networks behind \ac{CGN}, and it covers pattern d only.
+Its method, a feature checklist combined with repeated measurements under emulated network conditions, is a template for this work.
+
+Dekker and Spaans compared WireGuard, OpenVPN and strongSwan on a 1\,Gbit/s link following RFC~2544 practice, with 100 repetitions of 60-second iperf runs, one million pings for latency and packet captures for handshake times~\cite{dekker2020vpn}.
+Kernel WireGuard completed its handshake in 6.9\,ms compared with about one second for OpenVPN, while \texttt{wireguard-go} used the most CPU.
+The report is not peer reviewed, but its measurement protocol is detailed enough to be reused.
+Mackey et al.\ confirm the throughput advantage of WireGuard over OpenVPN in a short peer-reviewed comparison~\cite{mackey2020wireguard}.
+
+\paragraph{Gateway and proxy security.}
+Vissers et al.\ showed that cloud-based security providers protect a website only as long as the address of the origin server stays secret~\cite{vissers2015cloudpiercer}.
+Of 17{,}877 protected domains, 71.5\,\% leaked their origin through at least one of eight vectors, most often through subdomains, historical \ac{DNS} records and mail records.
+An attacker who knows the origin can bypass the gateway entirely.
+This applies directly to a public gateway placed in front of a forwarded port, and not to outbound-only tunnels, where the origin accepts no inbound connections at all.
+The PROXY protocol study by Pletinckx, Kruegel and Vigna~\cite{pletinckx2025proxy} shows that restoring the client address behind a proxy introduces its own vulnerabilities.
+Deng et al.\ found 2.5 million services in 15{,}837 autonomous systems that were reachable through firewall rules admitting traffic from special source ports, including thousands of \ac{ISP}-customised home routers~\cite{deng2025firewalls}.
+This shows that the rule set of a consumer router is itself attack surface, which is relevant for pattern a.
+
+\paragraph{Grey literature.}
+Practical guidance on exposing home-lab services is found mostly in blog posts, video tutorials, forum discussions and vendor documentation.
+These sources are valuable for understanding which implementations are popular and how they are configured, and they were used to compile \autoref{tab:solutions}.
+They do not, however, provide reproducible measurements, and many are written by vendors or affiliates.
+This work does not cite them as evidence for any measured property.
+
+\subsection{Research gap}
+\label{sec:gap}
+
+The related work forms three groups that do not meet: user studies of self-hosters~\cite{groeber2023cloud,groeber2024privateclouds}, measurements of home connectivity~\cite{richter2016cgn,rye2025firewalls,ford2005p2p,trautwein2026dcutr}, and benchmarks or attacks on single technologies~\cite{kjorveziroski2024meshvpn,donenfeld2017wireguard,dekker2020vpn,vissers2015cloudpiercer,pletinckx2025proxy,deng2025firewalls}.
+The following conclusions summarise the state of the art:
+
+\begin{enumerate}
+    \item Self-hosting is common, and its operators struggle with secure exposure of their services~\cite{groeber2023cloud,groeber2024privateclouds}.
+    \item \ac{CGN} and IPv6 change which solution patterns are possible and how risky they are~\cite{richter2016cgn,rye2025firewalls}.
+    \item Individual technologies are well studied: NAT traversal~\cite{ford2005p2p,trautwein2026dcutr}, mesh \acp{VPN}~\cite{kjorveziroski2024meshvpn}, WireGuard~\cite{donenfeld2017wireguard,dekker2020vpn} and weaknesses of gateways~\cite{vissers2015cloudpiercer,pletinckx2025proxy,deng2025firewalls}.
+    \item A reproducible comparison of the different solution patterns for home networks, covering reachability, performance, security and operational effort under the same conditions, is missing.
+\end{enumerate}
+
+This work addresses the last point.
+The closest existing study~\cite{kjorveziroski2024meshvpn} compares implementations within one pattern and in a data-centre setting; this work compares across patterns, from a home network under realistic connectivity constraints, and adds the security and operational dimensions that matter to self-hosters.

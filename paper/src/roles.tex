@@ -1,0 +1,15 @@
+% Lab roles. Every host or network of the lab setup is written with one of
+% these macros, so that the text distinguishes the lab entity (e.g. the
+% home-router of the setup) from the generic concept (a home router).
+% Change \role to restyle all of them at once.
+\definecolor{rolecolor}{HTML}{005073}
+\newcommand{\role}[1]{\textcolor{rolecolor}{\texttt{#1}}}
+\newcommand{\HomeNet}{\role{home-net}\xspace}
+\newcommand{\HomeRouter}{\role{home-router}\xspace}
+\newcommand{\InetRouter}{\role{internet-router}\xspace}
+\newcommand{\VPS}{\role{vps}\xspace}
+\newcommand{\HomeServer}{\role{home-server}\xspace}
+\newcommand{\Guest}{\role{guest}\xspace}
+\newcommand{\Owner}{\role{owner}\xspace}
+\newcommand{\Local}{\role{local}\xspace}
+\newcommand{\Attacker}{\role{attacker}\xspace}

@@ -1,10 +1,16 @@
 \section{Discussion}
+\label{sec:discussion}
+
+% Page budget (of ~70 pages main text): about 12 pages.
 
 \begin{itemize}
-    \item Compare and validate results
-    \item problems with experimental setup / methodology / chosen software / etc.
-    \item which solution for which use-case
+    \item Compare and validate results (accept or reject H1 to H4)
+    \item problems with experimental setup / methodology / chosen software / etc.\ (threats to validity)
+    \item which pattern for which use case: decision table and flowchart per reader profile (see \autoref{sec:decision-guide})
+    \item combine patterns (e.g.\ pattern b or c for the \Guest, pattern d for the \Owner)
+    \item Are local connections handled entirely in the home network? (F5) -> good for performance, security and independence from the Internet connection
+    \item commercial services (e.g.\ Cloudflare Tunnel) compared with the measured implementation of the same pattern, based on their documented architecture
+    \item extensibility to further hosts in the home network (e.g.\ a Raspberry Pi running Home Assistant): an implementation that easily reaches other servers is favourable, although the lab uses a single home server
+    \item media streaming: hosted tunnels may restrict video in their terms (Cloudflare prohibits serving video through its network on Free, Pro and Business plans, including public hostnames of Cloudflare Tunnel~\cite{cloudflarevideo}), which makes pattern b with a hosted gateway unsuitable for Jellyfin
     \item outlook on future research / technological developments
-    \item combine solutions
-    \item Are local connection handled entirely in the home network? -> good for performance, security and independence from internet connection
 \end{itemize}
