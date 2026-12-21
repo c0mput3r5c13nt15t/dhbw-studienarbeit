@@ -48,7 +48,7 @@ The uplink is used only for outgoing connections, for example to fetch software 
     \includegraphics[width=0.7\linewidth]{experimental-setup.drawio.png}
     \caption{Lab topology}
     \label{fig:setup}
-    % TODO (Paul): relabel the figure with the role names (home-router, inet-router, vps, home-server, app-public, app-internal, guest, owner, local, attacker, home-net), draw the switch and the outbound-only uplink at inet-router, mark its CGN and firewall functions, and draw app-internal as a separate host.
+    % TODO (Paul): relabel the figure with the role names (home-router, inet-router, vps, home-server, guest, owner, local, attacker, home-net), draw the switch and the outbound-only uplink at inet-router, mark its CGN and firewall functions.
 \end{figure}
 
 \begin{table}[htbp]
@@ -60,12 +60,11 @@ The uplink is used only for outgoing connections, for example to fetch software 
         \toprule
         \textbf{Role} & \textbf{Description} \\
         \midrule
-        \HomeNet & Home network: the private network behind the \HomeRouter that contains \HomeServer, \AppInternal and \Local. \\
+        \HomeNet & Home network: the private network behind the \HomeRouter that contains the \HomeServer and \Local. \\
         \HomeRouter & Home router. Performs \ac{NAT} for IPv4 with endpoint-independent mapping and runs a stateful firewall for IPv6, configured like a consumer router (\ac{CPE}). Has no static address. \\
         \InetRouter & First router in the Internet. Connects \VPS, \Guest, \Owner and \Attacker through a switch, emulates the access link of the \HomeNet (\autoref{sec:controlled}), and provides an outbound-only uplink to the real Internet. \\
         \VPS & Remote server with a static public address, as rented from a hosting provider. Runs the public gateway, entry point, coordination server or relay, depending on the implementation. \\
-        \HomeServer & Home server. Runs application \AppPublic and the home-side components of the implementation (connector, local gateway, \ac{VPN} client). \\
-        \AppPublic, \AppInternal & Applications that clients want to reach. The \AppPublic runs on the \HomeServer, \AppInternal on a separate host in the \HomeNet, to test whether an implementation can reach other hosts in the home network. \\
+        \HomeServer & Home server. Runs all applications under test (\autoref{sec:applications}) and the home-side components of the implementation (connector, local gateway, \ac{VPN} client). \\
         \Guest & External client: a person the owner shares something with, such as a friend opening a shared photo album or file link. Has no technical knowledge and uses only a standard client (browser, game client); installs nothing. \\
         \Owner & Remote client of the owner: the owner's own laptop or phone outside the \HomeNet. The owner is technically skilled, so the \Owner may run \ac{VPN} software to reach internal services such as a hypervisor web interface. \\
         \Local & Local client inside the \HomeNet, used to measure whether local traffic stays local. \\
@@ -140,8 +139,8 @@ The web server delivers static files of defined sizes, so that the measurements 
 The game server is used for the reachability test with a real client and complemented by synthetic UDP traffic for the performance metrics.
 
 Not every application is relevant for every client role.
-The \Guest uses the web applications and the game server; the \Owner additionally uses SSH and the internal application \AppInternal, which is not meant to be public.
-This allows testing whether an implementation can make \AppPublic public while restricting \AppInternal to the owner (metric F6).
+The \Guest uses the web applications and the game server; the \Owner additionally uses SSH, which stands for administrative interfaces that are not meant to be public.
+This allows testing whether an implementation can make some services on the \HomeServer public while restricting others to the owner (metric F6).
 
 \subsection{Controlled variables}
 \label{sec:controlled}
@@ -222,7 +221,7 @@ Binary and categorical metrics are used where the underlying question is binary,
     F3 & Client software & Whether the \Guest and the \Owner need anything beyond a standard client. & yes/no per role \\
     F4 & IPv6 support & Ingress reachable over IPv6, and data plane works over IPv6, in N4 (curl -6, ping -6). & yes/no each \\
     F5 & Traffic locality & Bytes crossing the WAN interface of the \HomeRouter while the \Local downloads 1\,GB from the \HomeServer, divided by 1\,GB (nftables counters). & ratio, 0 = local \\
-    F6 & Selective access & \AppInternal can be restricted to the \Local and the \Owner while the \AppPublic stays public; mechanism recorded. & yes/no \\
+    F6 & Selective access & SSH on the \HomeServer can be restricted to the \Local and the \Owner while the web applications stay public; mechanism recorded. & yes/no \\
     F7 & Third-party dependencies & External services required: \ac{VPS}, hosted control plane, \ac{DNS} \ac{API}, certificate authority. & count, listed \\
     \bottomrule
 \end{xltabular}
@@ -281,12 +280,12 @@ The security metrics are designed around the attack surface concept of Manadhata
     \endhead
     S1 & Exposed ports & Open TCP and UDP ports on the public addresses of the \HomeRouter and the \VPS (full TCP scan, top 1000 UDP; nmap). & count per host \\
     S2 & Pre-authentication exposure & Whether unauthenticated \Attacker can reach the application at all. & yes/no per app \\
-    S3 & Origin bypass & \Attacker reaches the \AppPublic on the \HomeServer directly, skipping the gateway~\cite{vissers2015cloudpiercer}. & yes/no \\
+    S3 & Origin bypass & \Attacker reaches a web application on the \HomeServer directly, skipping the gateway~\cite{vissers2015cloudpiercer}. & yes/no \\
     S4 & Plaintext visibility & Hosts or parties other than the \HomeServer that can read user traffic (\ac{TLS} termination points). & count, listed \\
     S5 & Client IP preservation & The application log on the \HomeServer shows the real address of the \Attacker~\cite{pletinckx2025proxy}. & yes/no \\
     S6 & Brute-force mitigation & SSH password brute force from the \Attacker: attempts until blocked, and whether the block also locks out \Guest. & count; yes/no \\
     S7 & Denial-of-service impact & Goodput of the \Guest during a UDP and a SYN flood from the \Attacker, divided by goodput without attack. & \% \\
-    S8 & Lateral movement & After a simulated compromise of the \VPS and of the \AppPublic, number of hosts and ports in the \HomeNet reachable from it. & count \\
+    S8 & Lateral movement & After a simulated compromise of the \VPS and of a web application on the \HomeServer, number of other hosts and ports in the \HomeNet reachable from it. & count \\
     S9 & Cryptography & Per encrypted hop: negotiated cipher suite and its classical security level, and whether hybrid post-quantum key exchange is default, optional or unavailable (openssl s\_client, ssh -Q kex, configuration review). & suite; bits; category \\
     \bottomrule
 \end{xltabular}
@@ -364,7 +363,7 @@ The measurements reported in \autoref{sec:results} run on physical hardware, so 
 All hosts are configured by the same automation code in both environments, and every software version is pinned.
 
 The structure of the lab code mirrors the test matrix.
-Implementations, connectivity scenarios, path modes and applications are separate modules with a common interface: a scenario module configures only \HomeRouter and the \InetRouter, an implementation module configures only \VPS, \HomeServer and the clients, and an application module configures only the services on the \HomeServer and the \AppInternal.
+Implementations, connectivity scenarios, path modes and applications are separate modules with a common interface: a scenario module configures only \HomeRouter and the \InetRouter, an implementation module configures only \VPS, \HomeServer and the clients, and an application module configures only the services on the \HomeServer.
 A test runner combines one module of each kind into a complete lab, runs the measurement scripts and stores the results.
 Adding a new scenario or implementation therefore requires one new module, and the runner automatically evaluates it against every entry on the other axes.
 

@@ -87,6 +87,8 @@ It is neither possible nor the aim of this work to test every available implemen
 Instead, it provides the methodology and the test framework, and evaluates one example implementation for each pattern (\autoref{sec:selection}).
 The lab is designed so that further implementations can be added with little effort.
 The lab replaces the Internet with a closed network of two routers, a home router and a router that represents the first hop in the Internet, with a defined link capacity and delay between them. The clients and the rented server are connected to the second router. The lab has an uplink to the real Internet only for outgoing connections such as software updates; no service is exposed to the real Internet. Consequently, the work does not measure real \ac{ISP} networks or long-term availability.
+The lab assumes that all self-hosted applications run on a single home server.
+Other devices in the home network that an owner may want to reach, such as a single-board computer running home automation, are not modelled, because reaching them is mainly a question of the internal network design rather than of exposure.
 Finally, the security evaluation is limited to attacks that can be reproduced inside the isolated lab; it does not include vulnerability research on the tested software.
 
 \subsection{Structure of this work}
