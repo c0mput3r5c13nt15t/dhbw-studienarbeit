@@ -61,7 +61,7 @@ The uplink is used only for outgoing connections, for example to fetch software 
         \midrule
         $N_h$ & Home network: the private network behind $R_h$ that contains $S_h$, $A_2$ and $C_h$. \\
         $R_h$ & Home router. Performs \ac{NAT} for IPv4 with endpoint-independent mapping and runs a stateful firewall for IPv6, configured like a consumer router (\ac{CPE}). Has no static address. \\
-        $R_c$ & \ac{ISP} translator. A function on $R_r$ rather than a separate device: active only in the \ac{CGN} scenarios, where $R_r$ performs a second \ac{NAT} with address-and-port-dependent mapping on its interface towards $R_h$. In N3, $R_r$ also applies the restrictive firewall. \\ % TODO (Paul): confirm CGN and firewall on R_r (proposal from the lab plan).
+        $R_c$ & \ac{ISP} translator. A function on $R_r$ rather than a separate device: active only in the \ac{CGN} scenarios, where $R_r$ performs a second \ac{NAT} with address-and-port-dependent mapping on its interface towards $R_h$. In N3, $R_r$ also applies the restrictive firewall. \\
         $R_r$ & First router in the Internet. Connects $S_r$, $C_e$, $C_r$ and $C_m$ through a switch, emulates the access link of $N_h$ (\autoref{sec:controlled}), and provides an outbound-only uplink to the real Internet. \\
         $S_r$ & Remote server with a static public address, as rented from a hosting provider. Runs the public gateway, entrypoint, coordination server or relay, depending on the implementation. \\
         $S_h$ & Home server. Runs application $A_1$ and the home-side components of the implementation (connector, local gateway, \ac{VPN} client). \\
